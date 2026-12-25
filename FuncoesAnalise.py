@@ -4,8 +4,12 @@ Cada função faz uma única transformação e explica no docstring o motivo da 
 As colunas originais nunca são alteradas: as funções devolvem uma coluna nova, que o notebook guarda ao lado da original.
 As regras são testadas em tests/, para que um erro aqui não chegue aos resultados. """
 
+from pathlib import Path
+
+import duckdb
 import numpy as np
 import pandas as pd
+from scipy.stats import chi2_contingency, spearmanr
 
 # Marcador usado na limpeza para a pergunta que existia no ano, mas ficou sem resposta.
 NAO_INFORMADO = 'Não informado'
@@ -190,3 +194,121 @@ def classificar_forma_uso(aprender, codigo):
     resultado[aprender == 1] = 'Aprende com IA'
     resultado[(codigo == 1) & (aprender == 0)] = 'Só gera código'
     return resultado
+
+
+# 3 - Salário, testes estatísticos, percentuais em SQL, Google Trends e exportação
+
+def filtrar_salario(salario, ano, minimo=1000, percentil=0.99):
+    """ Mantém só os salários anuais (em dólar) entre US$ 1.000 e o percentil 99 de cada ano.
+
+    Abaixo de US$ 1.000 por ano há valores que parecem salário mensal ou erro de digitação, e acima do percentil 99
+    aparecem valores de dezenas de milhões, que distorcem qualquer comparação. O percentil é calculado ano a ano,
+    sobre todos os salários informados naquele ano. """
+    limite = salario.groupby(ano).transform(lambda s: s.quantile(percentil))
+    return salario.where((salario >= minimo) & (salario <= limite), np.nan)
+
+
+def classificar_faixa_salarial(salario, pais, ano, minimo_respostas=100):
+    """ Divide os salários em quartis (Q1 = 25% mais baixos) dentro de cada país e ano.
+
+    O salário em dólar mistura o efeito do salário com o do país: um desenvolvedor nos EUA ganha mais que um no Brasil
+    com o mesmo perfil. Comparando cada pessoa só com o próprio país, esse efeito sai da conta. Países com menos de
+    100 salários válidos no ano ficam de fora, porque quartis com tão poucas pessoas não são confiáveis. """
+    dados = pd.DataFrame({'salario': salario, 'pais': pais, 'ano': ano})
+    dados = dados[dados['salario'].notna() & _respondida(dados['pais'])]
+    tamanho = dados.groupby(['pais', 'ano'])['salario'].transform('size')
+    dados = dados[tamanho >= minimo_respostas]
+    faixa = dados.groupby(['pais', 'ano'])['salario'].transform(
+        lambda s: pd.qcut(s.rank(method='first'), 4, labels=['Q1', 'Q2', 'Q3', 'Q4']).astype(str))
+    resultado = pd.Series(np.nan, index=salario.index, dtype=object)
+    resultado[faixa.index] = faixa
+    return resultado
+
+
+def testar_associacao(df, coluna_grupo, coluna_resposta):
+    """ Mede se a resposta muda conforme o grupo (qui-quadrado) e quão forte é essa relação (V de Cramér, de 0 a 1).
+
+    O qui-quadrado responde "a diferença pode ser só sorte?". Com dezenas de milhares de respostas quase tudo passa,
+    por isso o V de Cramér responde a pergunta que importa: "saber o grupo ajuda a adivinhar a resposta?".
+    A correção de Yates fica desligada para que uma relação perfeita dê exatamente 1. """
+    dados = df[[coluna_grupo, coluna_resposta]].dropna()
+    dados = dados[(dados[coluna_grupo] != NAO_INFORMADO) & (dados[coluna_resposta] != NAO_INFORMADO)]
+    tabela = pd.crosstab(dados[coluna_grupo], dados[coluna_resposta])
+    qui2, p_valor, _, _ = chi2_contingency(tabela, correction=False)
+    n = int(tabela.to_numpy().sum())
+    menor_lado = min(tabela.shape)
+    v_cramer = float(np.sqrt(qui2 / (n * (menor_lado - 1))))
+    return {'qui2': float(qui2), 'p_valor': float(p_valor), 'v_cramer': v_cramer, 'n': n}
+
+
+def testar_spearman(df, x, y):
+    """ Mede se duas escalas com ordem andam juntas (Spearman, de -1 a 1).
+
+    Funciona como colocar as pessoas em duas filas, uma por cada escala: se as filas ficam na mesma ordem, o valor
+    fica perto de 1; em ordem invertida, perto de -1; sem padrão, perto de 0. Só entram os pares completos. """
+    dados = df[[x, y]].dropna()
+    rho, p_valor = spearmanr(dados[x], dados[y])
+    return {'rho': float(rho), 'p_valor': float(p_valor), 'n': int(len(dados))}
+
+
+def calcular_percentual(df, grupos, indicador, mostrar_sql=False):
+    """ Calcula, em SQL, o percentual de 1 do indicador em cada grupo, sobre quem respondeu.
+
+    O indicador vale 1 (sim), 0 (não) ou NaN (sem resposta), então a média dele é a proporção de "sim". Quem não
+    respondeu fica fora da base, e o n_grupo diz quantas pessoas entraram na conta. Grupos com menos de 30 pessoas
+    são marcados como amostra pequena e não devem ser interpretados. """
+    colunas = ', '.join(f'"{g}"' for g in grupos)
+    filtros = ' AND '.join([f'"{indicador}" IS NOT NULL'] + [f'"{g}" IS NOT NULL' for g in grupos])
+    consulta = (f'SELECT {colunas},\n'
+                f'       ROUND(100 * AVG("{indicador}"), 1) AS percentual,\n'
+                f'       COUNT("{indicador}") AS n_grupo\n'
+                f'FROM dados\n'
+                f'WHERE {filtros}\n'
+                f'GROUP BY {colunas}\n'
+                f'ORDER BY {colunas}')
+    if mostrar_sql:
+        print(consulta)
+    conexao = duckdb.connect()
+    conexao.register('dados', df[grupos + [indicador]])
+    tabela = conexao.execute(consulta).df()
+    conexao.close()
+    tabela['n_grupo'] = tabela['n_grupo'].astype(int)
+    tabela['amostra_pequena'] = tabela['n_grupo'] < 30
+    return tabela
+
+
+def resumir_trends_anual(df_gt):
+    """ Calcula a média anual do interesse de busca, sem a última semana, que estava incompleta na exportação. """
+    completas = df_gt[~df_gt['semana_incompleta']]
+    resumo = completas.groupby(completas['semana'].dt.year)['interesse_busca'].agg(['mean', 'size']).reset_index()
+    resumo.columns = ['ano', 'interesse_medio', 'semanas']
+    resumo['ano'] = resumo['ano'].astype(int)
+    resumo['interesse_medio'] = resumo['interesse_medio'].round(1)
+    resumo['semanas'] = resumo['semanas'].astype(int)
+    return resumo
+
+
+def exportar_tabela(tabela, nome, pasta='dados_painel'):
+    """ Grava uma tabela do painel em CSV (UTF-8, separador vírgula, decimal ponto, sem índice) e devolve o caminho. """
+    destino = Path(pasta)
+    destino.mkdir(parents=True, exist_ok=True)
+    caminho = destino / f'{nome}.csv'
+    tabela.to_csv(caminho, index=False, encoding='utf-8')
+    return caminho
+
+
+def classificar_forca(valor):
+    """ Traduz a força de uma relação (V de Cramér ou Spearman) em palavras, pela régua de Cohen (1988).
+
+    Abaixo de 0,1 a relação é desprezível, de 0,1 a 0,3 é fraca, de 0,3 a 0,5 é moderada e acima de 0,5 é forte.
+    O sinal do Spearman só diz a direção, então a régua usa o valor sem sinal. """
+    if pd.isna(valor):
+        return 'não se aplica'
+    forca = abs(valor)
+    if forca < 0.1:
+        return 'desprezível'
+    if forca < 0.3:
+        return 'fraca'
+    if forca < 0.5:
+        return 'moderada'
+    return 'forte'
