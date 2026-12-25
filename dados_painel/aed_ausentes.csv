@@ -1,0 +1,100 @@
+coluna,ano,pct_nao_informado,pct_estrutural
+CoderProfile,2023,0.0,0.0
+Country,2023,1.4,0.0
+EducationLevel,2023,1.4,0.0
+YearsCode,2023,2.0,0.0
+YearsCodePro,2023,25.8,0.0
+WorkExp,2023,51.1,0.0
+ConvertedCompYearly,2023,0.0,46.2
+AnnualCompensation,2023,0.0,45.9
+Currency,2023,26.7,0.0
+JobSat,2023,0.0,100.0
+AISelect,2023,1.4,0.0
+AITrust,2023,31.2,0.0
+AISentiment,2023,31.0,0.0
+AIComplex,2023,0.0,100.0
+AIThreat,2023,0.0,100.0
+AIFrustration,2023,0.0,100.0
+AIWorkflowUseCurrently Using,2023,59.5,0.0
+AIWorkflowUseCurrently mostly AI,2023,0.0,100.0
+AIWorkflowUseCurrently partially AI,2023,0.0,100.0
+AIAgentChange,2023,0.0,100.0
+AIAgentImpactStrongly agree,2023,0.0,100.0
+AIAgentImpactSomewhat agree,2023,0.0,100.0
+AIAgentImpactNeutral,2023,0.0,100.0
+AIAgentImpactSomewhat disagree,2023,0.0,100.0
+AIAgentImpactStrongly disagree,2023,0.0,100.0
+TimeSearching,2023,52.0,0.0
+TimeAnswering,2023,52.2,0.0
+Age,2023,0.0,0.0
+Employment,2023,1.4,0.0
+Employment_2023_2024,2023,1.4,0.0
+LearnCode,2023,1.7,0.0
+LearnCode_2025,2023,0.0,100.0
+AIHuman,2023,0.0,100.0
+CoderProfile,2024,0.0,0.0
+Country,2024,9.9,0.0
+EducationLevel,2024,7.1,0.0
+YearsCode,2024,8.5,0.0
+YearsCodePro,2024,21.1,0.0
+WorkExp,2024,54.7,0.0
+ConvertedCompYearly,2024,0.0,64.2
+AnnualCompensation,2024,0.0,48.4
+Currency,2024,28.7,0.0
+JobSat,2024,55.5,0.0
+AISelect,2024,6.9,0.0
+AITrust,2024,43.0,0.0
+AISentiment,2024,29.9,0.0
+AIComplex,2024,43.4,0.0
+AIThreat,2024,31.7,0.0
+AIFrustration,2024,0.0,100.0
+AIWorkflowUseCurrently Using,2024,46.4,0.0
+AIWorkflowUseCurrently mostly AI,2024,0.0,100.0
+AIWorkflowUseCurrently partially AI,2024,0.0,100.0
+AIAgentChange,2024,0.0,100.0
+AIAgentImpactStrongly agree,2024,0.0,100.0
+AIAgentImpactSomewhat agree,2024,0.0,100.0
+AIAgentImpactNeutral,2024,0.0,100.0
+AIAgentImpactSomewhat disagree,2024,0.0,100.0
+AIAgentImpactStrongly disagree,2024,0.0,100.0
+TimeSearching,2024,55.8,0.0
+TimeAnswering,2024,55.9,0.0
+Age,2024,0.0,0.0
+Employment,2024,0.0,0.0
+Employment_2023_2024,2024,0.0,0.0
+LearnCode,2024,7.6,0.0
+LearnCode_2025,2024,0.0,100.0
+AIHuman,2024,0.0,100.0
+CoderProfile,2025,0.0,0.0
+Country,2025,28.0,0.0
+EducationLevel,2025,2.1,0.0
+YearsCode,2025,12.5,0.0
+YearsCodePro,2025,0.0,100.0
+WorkExp,2025,12.8,0.0
+ConvertedCompYearly,2025,0.0,51.3
+AnnualCompensation,2025,0.0,49.5
+Currency,2025,28.0,0.0
+JobSat,2025,45.8,0.0
+AISelect,2025,31.5,0.0
+AITrust,2025,32.3,0.0
+AISentiment,2025,32.0,0.0
+AIComplex,2025,32.3,0.0
+AIThreat,2025,26.7,0.0
+AIFrustration,2025,35.9,0.0
+AIWorkflowUseCurrently Using,2025,0.0,100.0
+AIWorkflowUseCurrently mostly AI,2025,77.2,0.0
+AIWorkflowUseCurrently partially AI,2025,57.3,0.0
+AIAgentChange,2025,35.6,0.0
+AIAgentImpactStrongly agree,2025,86.4,0.0
+AIAgentImpactSomewhat agree,2025,79.4,0.0
+AIAgentImpactNeutral,2025,80.3,0.0
+AIAgentImpactSomewhat disagree,2025,88.2,0.0
+AIAgentImpactStrongly disagree,2025,92.3,0.0
+TimeSearching,2025,0.0,100.0
+TimeAnswering,2025,0.0,100.0
+Age,2025,0.0,0.0
+Employment,2025,1.7,0.0
+Employment_2023_2024,2025,0.0,100.0
+LearnCode,2025,0.0,100.0
+LearnCode_2025,2025,31.8,0.0
+AIHuman,2025,40.7,0.0
