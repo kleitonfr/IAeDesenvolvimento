@@ -53,3 +53,32 @@ def test_trends():
     assert ler('trends_anual').semanas.sum() == 259
     e = ler('trends_estados')
     assert len(e) == 27 and e.codigo_iso.str.startswith('BR-').all() and e.codigo_iso.is_unique
+
+def test_h7_base_de_2025():
+    t = ler('h7_uso_diario_por_satisfacao')
+    assert set(t.ano) == {2025}
+    assert t[t.recorte == 'Global'].n_grupo.sum() == 24918
+
+def test_h6_quartis():
+    t = ler('h6_por_faixa_salarial')
+    assert set(t.faixa_salarial) == {'Q1', 'Q2', 'Q3', 'Q4'}
+    assert set(t[t.indicador == 'Vê ameaça'].ano) == {2024, 2025}
+
+def test_h5_compara_brasil_e_global():
+    t = ler('h5_brasil_global')
+    assert {'percentual_global', 'percentual_brasil', 'diferenca_pp', 'n_brasil'} <= set(t.columns)
+    assert {'H1', 'H2', 'H3', 'H4', 'H6', 'H7'} <= set(t.hipotese)
+
+def test_correlacao_no_intervalo():
+    t = ler('correlacao_spearman')
+    assert t.rho.between(-1, 1).all() and (t.n > 0).all()
+
+def test_resumo_tem_as_sete_hipoteses():
+    t = ler('resumo_hipoteses')
+    assert list(t.hipotese) == ['H1', 'H2', 'H3', 'H4', 'H5', 'H6', 'H7']
+    assert set(t.resultado) <= {'Sustentada', 'Parcialmente sustentada', 'Não sustentada'}
+    assert set(t.forca_relacao) <= {'desprezível', 'fraca', 'moderada', 'forte', 'não se aplica'}
+
+def test_registro_de_decisoes():
+    t = ler('registro_decisoes')
+    assert list(t.columns) == ['decisao', 'motivo', 'efeito', 'onde'] and len(t) >= 15

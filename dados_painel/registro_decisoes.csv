@@ -1,0 +1,27 @@
+decisao,motivo,efeito,onde
+'Não informado' fica fora da base de todo percentual,Contar quem não respondeu como resposta distorceria os percentuais,O n de cada grupo é quem respondeu; a taxa de ausência aparece na etapa c,Etapa c e todas as hipóteses
+Ausentes não são preenchidos,"Preencher inventaria opiniões, que são o que se quer medir",Nenhum valor imputado,Etapa c
+"'Less than 1 year' vira 0,5",É o ponto médio entre 0 e 1,Cai na faixa 0-4 anos de qualquer jeito,Etapa b (anos_codigo)
+'More than 50 years' vira 51,"O 51 é só um rótulo para ""mais de 50""; mantém a ordem sem inventar valor",A coluna não tem média; H2 usa faixas e Spearman usa a ordem,Etapa b (anos_codigo)
+"Em 2025, anos programando acima de 50 viram 51","Em 2025 a resposta ia de 1 a 100, sem a opção ""mais de 50""; a régua precisa ser a mesma",178 respostas de 2025 passam a valer 51,Etapa d (anos_codigo)
+"Anos programando acima da idade máxima da faixa etária viram NaN, antes do teto de 51",São respostas impossíveis; o teto antes da regra as esconderia,"97 respostas (25, 18 e 54 por ano), 0,05% das válidas, saem da H2 e da correlação",Etapa d (anos_codigo)
+JobSat convertida para número,"A H7 precisa de média, mediana e correlação; o guia mantinha como texto",Coluna satisfacao (0 a 10),Etapa b
+"AITrust e AISentiment em escala de 1 a 5, na ordem da pergunta","Permite a correlação de Spearman, que só usa a ordem",Colunas confianca_ia e sentimento_ia; os percentuais usam as categorias,Etapa b
+'Unsure' fica fora da escala de sentimento,"""Não tenho certeza"" é falta de opinião, não um ponto entre favorável e desfavorável",4.587 respostas fora da correlação; entram na base do sentimento favorável,Etapa b
+Salário válido entre US$ 1.000 e o percentil 99 de cada ano,"Abaixo, valores que parecem mensais ou erro; acima, milhões que distorcem","Saem 1.137, 780 e 963 salários (2,4% a 4,0%)",Etapa d (salario_filtrado)
+Regra do IQR não usada no salário,"Cortaria salários reais acima de cerca de US$ 220 mil, comuns nos Estados Unidos",Nenhum,Etapa d
+AnnualCompensation não usada,Está em moeda local e não é comparável entre países,Só ConvertedCompYearly entra,Etapa d
+WorkExp não usada,Falta em mais da metade das respostas de 2023 e 2024,A experiência vem de YearsCode,Etapas c e d
+Uso de IA harmonizado em sim/não,Em 2025 a pergunta passou a medir frequência,"Todo ""Yes..."" conta como uso nos três anos",Etapa b e H4
+"Intensidade de uso só em 2025, com ""No, but I plan to soon"" em ""Não usa""",Só 2025 mede frequência; quem planeja usar ainda não usa,"Quatro níveis: não usa, mensal ou rara, semanal, diária",H7
+Grupos da H1: aprende com IA × só gera código,Aprender = marcou aprender conceitos ou sobre um código; só código = marcou escrever código e nenhuma tarefa de aprendizado,18.820 pessoas nos dois grupos; 3.384 que só fazem outras tarefas ficam de fora,H1
+Perfis da H3: aprendendo × profissional,São os dois perfis que a hipótese compara,Os outros perfis ficam de fora,H3
+"Quartil de salário dentro do país e ano, com 100 salários ou mais",O salário em dólar mistura salário e país,Países pequenos ficam fora da H6,H6
+"Faixas de satisfação: baixa (0-5), média (6-7), alta (8-10)",Grupos de tamanho razoável e fáceis de ler,Base da H7,H7
+Grupos com menos de 30 pessoas marcados como amostra pequena,"Com poucos casos, uma pessoa muda muito o percentual",Coluna amostra_pequena; não são interpretados,Todas as tabelas
+Leitura principal em p.p.; força da relação (V de Cramér e Spearman) como apoio,Com amostras grandes quase tudo passa no teste; a força diz se a diferença importa,"Régua de Cohen (1988): desprezível, fraca, moderada, forte",Todas as hipóteses
+"Critério de veredito por direção e força (0,1)",Torna o veredito explícito e igual para todas as hipóteses,H4 olha só a direção; H5 a maioria das comparações; H6 exige diferença em todos os anos,Resumo dos achados
+Conferências extras em H1 (experiência e perfil) e H6 (países),Testar a explicação alternativa mais óbvia de cada resultado,Sustentam as leituras; não geram tabela nova no painel,H1 e H6
+Última semana do Trends fora das médias,Estava em andamento na exportação (13/12/2026),Média anual com semanas completas,Google Trends
+Termos relacionados do Trends fora,O arquivo não foi limpo e quase não tem conteúdo,Nenhum,Google Trends
+"Trends só como contexto, sem correlação com o Stack Overflow","Busca não é uso, e três pontos não sustentam correlação","Comparação lado a lado, sem teste",Google Trends

@@ -1,0 +1,16 @@
+variavel_x,variavel_y,rho,n
+Anos programando,Confiança na IA (1-5),-0.154,129481
+Anos programando,Sentimento sobre IA (1-5),-0.074,133375
+Anos programando,Satisfação no trabalho (0-10),0.116,55476
+Anos programando,Salário anual (US$),0.425,92311
+Anos programando,Intensidade de uso (0-3),-0.127,33253
+Confiança na IA (1-5),Sentimento sobre IA (1-5),0.466,128065
+Confiança na IA (1-5),Satisfação no trabalho (0-10),0.036,42882
+Confiança na IA (1-5),Salário anual (US$),-0.134,68691
+Confiança na IA (1-5),Intensidade de uso (0-3),0.465,33260
+Sentimento sobre IA (1-5),Satisfação no trabalho (0-10),0.068,46078
+Sentimento sobre IA (1-5),Salário anual (US$),-0.05,69829
+Sentimento sobre IA (1-5),Intensidade de uso (0-3),0.651,32667
+Satisfação no trabalho (0-10),Salário anual (US$),0.109,34428
+Satisfação no trabalho (0-10),Intensidade de uso (0-3),0.032,24918
+Salário anual (US$),Intensidade de uso (0-3),-0.056,22336

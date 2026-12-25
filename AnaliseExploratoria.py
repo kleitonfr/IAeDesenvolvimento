@@ -799,3 +799,476 @@ plt.show()
 
 # %% [markdown]
 # **Leitura.** O interesse é maior em Tocantins (100), Acre (96) e Mato Grosso (95), e menor no Rio de Janeiro (63), no Pará (67) e em Minas Gerais (69). O Trends mede a proporção das buscas de cada estado, e não o total, por isso estados menores podem aparecer no topo. O período vai de 2022 a 2026 e não pode ser recortado para 2023-2025. A coluna `codigo_iso` (por exemplo, `BR-TO`) permite que o mapa do Looker Studio reconheça cada estado.
+
+# %% [markdown]
+# ## H6: salário × confiança e percepção de ameaça
+#
+# **Hipótese.** A confiança na IA e a percepção de ameaça à carreira variam conforme o salário.
+#
+# **Como testamos.** O salário em dólar mistura o efeito do salário com o do país: um desenvolvedor nos Estados Unidos ganha mais que um no Brasil com o mesmo perfil. Por isso a faixa salarial é o **quartil dentro do próprio país e ano**: Q1 são os 25% que ganham menos no seu país, e Q4 os 25% que ganham mais. Entram só os salários válidos da etapa d e os países com pelo menos 100 salários no ano. A confiança existe nos três anos; a ameaça, só em 2024 e 2025.
+
+# %%
+# 1 - Percentual que confia e que vê ameaça, por quartil de salário e ano
+partes = []
+for coluna, rotulo in {'confia_ia': 'Confia na IA', 'ameaca_ia': 'Vê ameaça'}.items():
+    parte = calcular_percentual(df_recortes, ['ano', 'recorte', 'faixa_salarial'], coluna, mostrar_sql=(coluna == 'confia_ia'))
+    partes.append(parte.assign(indicador=rotulo))
+h6 = pd.concat(partes, ignore_index=True)[['ano', 'recorte', 'faixa_salarial', 'indicador', 'percentual', 'n_grupo', 'amostra_pequena']]
+exportar_tabela(h6, 'h6_por_faixa_salarial')
+display(h6.pivot_table(index=['recorte', 'indicador', 'faixa_salarial'], columns='ano', values='percentual'))
+
+# %%
+# 2 - Diferença entre o quartil mais alto e o mais baixo, e força da relação (Global)
+testes_h6 = []
+for (indicador, coluna), anos in {('Confia na IA', 'confia_ia'): [2023, 2024, 2025], ('Vê ameaça', 'ameaca_ia'): [2024, 2025]}.items():
+    for ano in anos:
+        linha = h6[(h6['recorte'] == 'Global') & (h6['ano'] == ano) & (h6['indicador'] == indicador)].set_index('faixa_salarial')
+        teste = descrever_associacao(df_h[df_h['ano'] == ano], 'faixa_salarial', coluna)
+        testes_h6.append({'indicador': indicador, 'ano': ano, 'Q1': linha.loc['Q1', 'percentual'], 'Q4': linha.loc['Q4', 'percentual'],
+                          'diferenca_pp': round(linha.loc['Q4', 'percentual'] - linha.loc['Q1', 'percentual'], 1),
+                          'v_cramer': round(teste['v_cramer'], 3), 'p_valor': teste['p_valor'], 'n': teste['n'], 'forca': teste['forca']})
+testes_h6 = pd.DataFrame(testes_h6)
+display(testes_h6)
+
+# %%
+# 3 - Gráfico
+fig, eixos = plt.subplots(1, 2, figsize=(14, 5))
+for eixo, indicador in zip(eixos, ['Confia na IA', 'Vê ameaça']):
+    dados_grafico = h6[(h6['recorte'] == 'Global') & (h6['indicador'] == indicador)].copy()
+    dados_grafico['ano'] = dados_grafico['ano'].astype(str)
+    sns.barplot(data=dados_grafico, x='faixa_salarial', y='percentual', hue='ano', ax=eixo, order=['Q1', 'Q2', 'Q3', 'Q4'])
+    for grupo in eixo.containers:
+        eixo.bar_label(grupo, fmt='%.1f', fontsize=7, padding=2)
+    eixo.set_title(f'{indicador}')
+    eixo.set_xlabel('Quartil de salário dentro do país (Q1 = menores)')
+    eixo.set_ylabel('% do grupo')
+    eixo.legend(title='Ano', loc='upper center', bbox_to_anchor=(0.5, -0.15), ncol=3)
+fig.suptitle('H6 – Confiança na IA e percepção de ameaça por faixa salarial')
+salvar_grafico(fig, 'h6_por_faixa_salarial')
+plt.show()
+
+# %%
+# 4 - Conferência do efeito do país: confiança e salário mediano nos países com 300 respostas ou mais (2025)
+por_pais = (df_h[df_h['ano'] == 2025].groupby('Country')
+            .agg(n=('confia_ia', 'count'), pct_confia=('confia_ia', 'mean'), salario_mediano=('salario_filtrado', 'median')))
+por_pais = por_pais[por_pais['n'] >= 300].sort_values('salario_mediano', ascending=False)
+por_pais['pct_confia'] = (100 * por_pais['pct_confia']).round(1)
+display(por_pais)
+teste_paises = descrever_spearman(por_pais, 'salario_mediano', 'pct_confia')
+print(f'Spearman entre os países (salário mediano × % que confia): {teste_paises["rho"]:.2f} | países: {teste_paises["n"]}')
+
+# %% [markdown]
+# **Leitura.** O salário, comparado dentro de cada país, quase não muda a confiança nem a percepção de ameaça. Na confiança, a diferença entre os 25% que ganham mais (Q4) e os 25% que ganham menos (Q1) é de −4,5 p.p. em 2023, −3,3 p.p. em 2024 e +1,9 p.p. em 2025: pequena, e mudando de direção. Na percepção de ameaça, a diferença é de −1,6 e −0,6 p.p. Em 3 das 5 comparações o valor-p fica acima de 0,05, ou seja, a diferença pode ser só sorte, e em todas a força da relação é desprezível (V de Cramér abaixo de 0,04).
+#
+# **O efeito do país.** Na correlação direta, sem separar os países (etapa e), salário e confiança têm Spearman de −0,13 (fraca): quem ganha mais em dólar confia menos. Dentro de cada país, essa relação praticamente desaparece. A tabela acima mostra o motivo: entre os 20 países com mais respostas em 2025, os que pagam mais confiam menos na IA (Spearman de −0,64 entre os países). Nos Estados Unidos, com salário mediano de US$ 150 mil, 27,5% confiam; na Índia, com US$ 17 mil, 57,0%; no Brasil, com US$ 29 mil, 39,2%. A relação vem do país, e não do salário. Comparar cada pessoa só com o próprio país evitou uma conclusão errada.
+#
+# **Veredito: não sustentada.** Como a H6 não diz a direção, a regra foi exigir uma diferença de verdade (valor-p abaixo de 0,05) em todos os anos e na mesma direção. Isso não acontece.
+
+# %% [markdown]
+# ## H7: satisfação no trabalho × intensidade de uso
+#
+# **Hipótese.** Quem está menos satisfeito no trabalho usa IA com mais intensidade. A satisfação no trabalho é usada como aproximação, porque a pesquisa não mede ansiedade, pressão ou prazos (limitação e da dissertação).
+#
+# **Como testamos.** Só em 2025, o único ano que mede a frequência de uso. A satisfação (`JobSat`, de 0 a 10) é agrupada em baixa (0 a 5), média (6 e 7) e alta (8 a 10). A medida principal é o percentual que usa IA todos os dias em cada faixa. Também mostramos a satisfação média e mediana em cada intensidade de uso, com a consulta SQL escrita direto na célula. A força da relação vem do Spearman entre a nota de satisfação e a intensidade (0 = não usa, 3 = uso diário).
+
+# %%
+# 1 - Percentual com uso diário por faixa de satisfação
+h7 = calcular_percentual(df_recortes, ['ano', 'recorte', 'faixa_satisfacao'], 'uso_diario', mostrar_sql=True)
+h7 = h7[['ano', 'recorte', 'faixa_satisfacao', 'percentual', 'n_grupo', 'amostra_pequena']]
+exportar_tabela(h7, 'h7_uso_diario_por_satisfacao')
+display(h7)
+
+# %%
+# 2 - Satisfação média e mediana por intensidade de uso (SQL direto no DuckDB)
+import duckdb
+
+dados_h7 = df_recortes[['ano', 'recorte', 'intensidade_uso', 'satisfacao']]
+consulta_h7 = """
+SELECT recorte,
+       intensidade_uso,
+       ROUND(AVG(satisfacao), 2) AS media,
+       MEDIAN(satisfacao)        AS mediana,
+       COUNT(*)                  AS n
+FROM dados_h7
+WHERE ano = 2025
+  AND intensidade_uso IS NOT NULL
+  AND satisfacao IS NOT NULL
+GROUP BY recorte, intensidade_uso
+"""
+print(consulta_h7)
+h7_intensidade = duckdb.sql(consulta_h7).df()
+h7_intensidade['intensidade_uso'] = pd.Categorical(h7_intensidade['intensidade_uso'], categories=ORDEM_INTENSIDADE, ordered=True)
+h7_intensidade = h7_intensidade.sort_values(['recorte', 'intensidade_uso']).reset_index(drop=True)
+exportar_tabela(h7_intensidade, 'h7_satisfacao_por_intensidade')
+display(h7_intensidade)
+
+# %%
+# 3 - Diferença e força da relação (Global)
+h7_global = h7[h7['recorte'] == 'Global'].set_index('faixa_satisfacao')['percentual']
+teste_h7 = descrever_spearman(df_h[df_h['ano'] == 2025], 'satisfacao', 'intensidade_num')
+print('Uso diário — baixa satisfação:', h7_global['Baixa (0-5)'], '| alta satisfação:', h7_global['Alta (8-10)'],
+      '| diferença (baixa - alta):', round(h7_global['Baixa (0-5)'] - h7_global['Alta (8-10)'], 1), 'p.p.')
+print(teste_h7)
+
+# %%
+# 4 - Gráfico
+fig, eixos = plt.subplots(1, 2, figsize=(12, 4.5))
+dados_grafico = h7[h7['recorte'] == 'Global']
+sns.barplot(data=dados_grafico, x='faixa_satisfacao', y='percentual', ax=eixos[0], order=ORDEM_SATISFACAO, color='#4C72B0')
+rotular_barras(eixos[0])
+eixos[0].set_title('% que usa IA todos os dias, por satisfação no trabalho')
+eixos[0].set_xlabel('Satisfação no trabalho')
+eixos[0].set_ylabel('% com uso diário')
+dados_grafico = h7_intensidade[h7_intensidade['recorte'] == 'Global']
+sns.barplot(data=dados_grafico, x='intensidade_uso', y='media', ax=eixos[1], order=ORDEM_INTENSIDADE, color='#55A868')
+for grupo in eixos[1].containers:
+    eixos[1].bar_label(grupo, fmt='%.2f', fontsize=8, padding=2)
+eixos[1].set_title('Satisfação média (0 a 10), por intensidade de uso')
+eixos[1].set_xlabel('Intensidade de uso de IA')
+eixos[1].set_ylabel('Satisfação média')
+n_h7 = f'{teste_h7["n"]:,}'.replace(',', '.')
+fig.suptitle(f'H7 – Satisfação no trabalho e uso de IA (2025, n = {n_h7})')
+salvar_grafico(fig, 'h7_satisfacao_e_uso')
+plt.show()
+
+# %% [markdown]
+# **Leitura.** O resultado vai na direção contrária à hipótese, mas a diferença é mínima. Em 2025, 48,3% de quem está pouco satisfeito no trabalho usa IA todos os dias, contra 49,5% dos medianamente satisfeitos e 51,9% dos muito satisfeitos: quem está mais satisfeito usa um pouco mais, e não menos (3,6 p.p.). A satisfação média quase não muda entre as intensidades de uso, de 7,11 a 7,29. O Spearman é de 0,03, desprezível: saber a satisfação da pessoa não ajuda a prever quanto ela usa IA. No Brasil, a faixa de baixa satisfação usa mais (63,4% contra 58,7%), mas com só 101 pessoas nessa faixa.
+#
+# **Veredito: não sustentada.** A satisfação no trabalho não está ligada à intensidade de uso. Como ela é só uma aproximação de pressão e desconforto (limitação e), isso não descarta que prazos e cobranças influenciem o uso.
+
+# %% [markdown]
+# ## H5: o Brasil segue o padrão global?
+#
+# **Hipótese.** Os respondentes brasileiros seguem o mesmo padrão observado na amostra global.
+#
+# **Como testamos.** Repetimos o indicador principal de cada hipótese para o Brasil e comparamos com o Global, lado a lado. A tabela traz a diferença em p.p. (Brasil menos Global) e o `n` do grupo brasileiro. Grupos com menos de 30 pessoas são marcados e não entram na leitura. Para o veredito, olhamos se a **direção** de cada comparação principal é a mesma no Brasil e no Global: por exemplo, se a confiança também cai com a experiência entre os brasileiros.
+
+# %%
+# 1 - Indicador principal de cada hipótese, Brasil e Global lado a lado
+blocos_h5 = [
+    ('H1', h1[h1['indicador'] == 'Perdeu confiança'].rename(columns={'forma_uso': 'grupo'})),
+    ('H2', h2.rename(columns={'faixa_experiencia': 'grupo'}).assign(indicador='Confia na IA')),
+    ('H3', h3[h3['indicador'] == 'Vê ameaça'].rename(columns={'perfil': 'grupo'})),
+    ('H4', h4.assign(grupo='Todos')),
+    ('H6', h6.rename(columns={'faixa_salarial': 'grupo'})),
+    ('H7', h7.rename(columns={'faixa_satisfacao': 'grupo'}).assign(indicador='Uso diário')),
+]
+longo_h5 = pd.concat([bloco.assign(hipotese=hipotese, grupo=bloco['grupo'].astype(str))
+                      [['hipotese', 'indicador', 'ano', 'grupo', 'recorte', 'percentual', 'n_grupo', 'amostra_pequena']]
+                      for hipotese, bloco in blocos_h5], ignore_index=True)
+global_h5 = longo_h5[longo_h5['recorte'] == 'Global'].drop(columns=['recorte', 'n_grupo', 'amostra_pequena'])
+brasil_h5 = longo_h5[longo_h5['recorte'] == 'Brasil'].drop(columns='recorte')
+h5 = global_h5.merge(brasil_h5, on=['hipotese', 'indicador', 'ano', 'grupo'], how='left', suffixes=('_global', '_brasil'))
+h5 = h5.rename(columns={'n_grupo': 'n_brasil'})
+h5['diferenca_pp'] = (h5['percentual_brasil'] - h5['percentual_global']).round(1)
+h5 = h5[['hipotese', 'indicador', 'ano', 'grupo', 'percentual_global', 'percentual_brasil', 'diferenca_pp', 'n_brasil', 'amostra_pequena']]
+exportar_tabela(h5, 'h5_brasil_global')
+display(h5)
+
+
+# %%
+# 2 - A direção de cada comparação principal é a mesma no Brasil?
+def comparar_direcao(hipotese, descricao, tabela, filtro, grupo_a, grupo_b, coluna_grupo):
+    """ Calcula a diferença (grupo_a - grupo_b) no Global e no Brasil e diz se as duas vão na mesma direção. """
+    linhas = []
+    for recorte in ['Global', 'Brasil']:
+        parte = tabela[filtro(tabela) & (tabela['recorte'] == recorte)].set_index(coluna_grupo)
+        linhas.append((round(parte.loc[grupo_a, 'percentual'] - parte.loc[grupo_b, 'percentual'], 1),
+                       bool(parte.loc[[grupo_a, grupo_b], 'amostra_pequena'].any()),
+                       int(parte.loc[[grupo_a, grupo_b], 'n_grupo'].min())))
+    (dif_global, _, _), (dif_brasil, pequena, menor_n) = linhas
+    return {'hipotese': hipotese, 'comparacao': descricao, 'diferenca_global_pp': dif_global, 'diferenca_brasil_pp': dif_brasil,
+            'menor_n_brasil': menor_n, 'amostra_pequena': pequena, 'mesma_direcao': bool(np.sign(dif_global) == np.sign(dif_brasil))}
+
+
+direcoes = [comparar_direcao('H1', 'Perdeu confiança: aprende − só código (2025)', h1,
+                             lambda t: (t['indicador'] == 'Perdeu confiança'), 'Aprende com IA', 'Só gera código', 'forma_uso')]
+for ano in [2023, 2024, 2025]:
+    direcoes.append(comparar_direcao('H2', f'Confia: 20+ anos − 0-4 anos ({ano})', h2, lambda t, a=ano: t['ano'] == a,
+                                     '20+ anos', '0-4 anos', 'faixa_experiencia'))
+for ano in [2024, 2025]:
+    direcoes.append(comparar_direcao('H3', f'Vê ameaça: aprendendo − profissional ({ano})', h3,
+                                     lambda t, a=ano: (t['ano'] == a) & (t['indicador'] == 'Vê ameaça'), 'Aprendendo', 'Profissional', 'perfil'))
+for indicador in ['Usa IA', 'Confia na IA']:
+    direcoes.append(comparar_direcao('H4', f'{indicador}: 2025 − 2023', h4, lambda t, i=indicador: t['indicador'] == i, 2025, 2023, 'ano'))
+for (indicador, anos) in {'Confia na IA': [2023, 2024, 2025], 'Vê ameaça': [2024, 2025]}.items():
+    for ano in anos:
+        direcoes.append(comparar_direcao('H6', f'{indicador}: Q4 − Q1 ({ano})', h6,
+                                         lambda t, a=ano, i=indicador: (t['ano'] == a) & (t['indicador'] == i), 'Q4', 'Q1', 'faixa_salarial'))
+direcoes.append(comparar_direcao('H7', 'Uso diário: satisfação baixa − alta (2025)', h7, lambda t: t['ano'] == 2025,
+                                 'Baixa (0-5)', 'Alta (8-10)', 'faixa_satisfacao'))
+direcoes = pd.DataFrame(direcoes)
+display(direcoes)
+validas = direcoes[~direcoes['amostra_pequena']]
+print(f'Comparações com n suficiente no Brasil: {len(validas)} | mesma direção: {int(validas["mesma_direcao"].sum())}')
+print(validas.groupby('hipotese')['mesma_direcao'].agg(['sum', 'count']))
+
+# %%
+# 3 - Gráfico: indicadores de H4 e diferenças principais, Brasil × Global
+fig, eixo = plt.subplots(figsize=(10, 5.5))
+grafico_h5 = validas.melt(id_vars=['comparacao'], value_vars=['diferenca_global_pp', 'diferenca_brasil_pp'],
+                          var_name='recorte', value_name='diferenca_pp')
+grafico_h5['recorte'] = grafico_h5['recorte'].map({'diferenca_global_pp': 'Global', 'diferenca_brasil_pp': 'Brasil'})
+sns.barplot(data=grafico_h5, y='comparacao', x='diferenca_pp', hue='recorte', ax=eixo, hue_order=['Global', 'Brasil'],
+            palette=['#4C72B0', '#55A868'])
+eixo.axvline(0, color='black', linewidth=0.8)
+eixo.set_title('H5 – Diferença principal de cada hipótese, Global × Brasil (em p.p.)')
+eixo.set_xlabel('Diferença em pontos percentuais')
+eixo.set_ylabel('')
+eixo.legend(title='')
+salvar_grafico(fig, 'h5_brasil_global')
+plt.show()
+
+# %% [markdown]
+# **Leitura.** O Brasil segue o padrão global em parte: das 14 comparações com `n` suficiente, 8 vão na mesma direção.
+#
+# - **Segue:** o uso cresce e a confiança cai (H4). Quem aprende com IA também relata mais perda de confiança (H1), com a diferença ainda maior, de 15,1 p.p., mas com só 71 pessoas no grupo "só gera código".
+# - **Não segue:** a confiança não cai com a experiência em 2023 e 2024 (H2). Em 2025 ela cai, mas bem menos que no global: 6,2 p.p., contra 20,3 p.p. Os brasileiros com 20 anos ou mais de experiência confiam bem mais que os do resto do mundo: 39,3% contra 27,9% em 2025.
+# - **Não dá para afirmar:** na H3, os grupos brasileiros de quem está aprendendo têm 44 e 37 pessoas, e a direção se inverte. Na H6 e na H7, as diferenças globais são quase zero, então a direção diz pouco.
+#
+# Os níveis também são diferentes. Os brasileiros usam mais IA (85,9% contra 78,5% em 2025), confiam mais (39,2% contra 32,8%) e têm sentimento mais favorável (71,2% contra 59,7%). Isso combina com o efeito do país visto na H6: países com salários menores em dólar confiam mais na IA.
+#
+# **Veredito: parcialmente sustentada.** O Brasil acompanha a tendência no tempo (mais uso e menos confiança), mas não o efeito da experiência: o profissional experiente brasileiro confia mais na IA do que o experiente do resto do mundo.
+
+# %% [markdown]
+# ## Etapa e: análise de correlação entre variáveis
+#
+# A última etapa olha, de uma vez, como as variáveis numéricas e ordinais andam juntas. Usamos o Spearman em todos os pares, porque a maioria das variáveis é uma escala com ordem (confiança, sentimento, satisfação, intensidade de uso), e o salário é muito assimétrico. Cada par usa as pessoas que responderam as duas perguntas, por isso o `n` muda de um par para outro: a intensidade de uso só existe em 2025, e a satisfação, em 2024 e 2025.
+
+# %%
+# 1 - Spearman entre todos os pares
+variaveis_correlacao = {
+    'anos_codigo': 'Anos programando',
+    'confianca_ia': 'Confiança na IA (1-5)',
+    'sentimento_ia': 'Sentimento sobre IA (1-5)',
+    'satisfacao': 'Satisfação no trabalho (0-10)',
+    'salario_filtrado': 'Salário anual (US$)',
+    'intensidade_num': 'Intensidade de uso (0-3)',
+}
+pares = []
+nomes = list(variaveis_correlacao)
+for i, x in enumerate(nomes):
+    for y in nomes[i + 1:]:
+        teste = testar_spearman(df_h, x, y)
+        pares.append({'variavel_x': variaveis_correlacao[x], 'variavel_y': variaveis_correlacao[y],
+                      'rho': round(teste['rho'], 3), 'n': teste['n'], 'forca': classificar_forca(teste['rho'])})
+correlacao = pd.DataFrame(pares)
+exportar_tabela(correlacao[['variavel_x', 'variavel_y', 'rho', 'n']], 'correlacao_spearman')
+display(correlacao.sort_values('rho', key=abs, ascending=False))
+
+# %%
+# 2 - Mapa de calor
+rotulos = list(variaveis_correlacao.values())
+matriz = pd.DataFrame(np.eye(len(rotulos)), index=rotulos, columns=rotulos)
+for _, linha in correlacao.iterrows():
+    matriz.loc[linha['variavel_x'], linha['variavel_y']] = linha['rho']
+    matriz.loc[linha['variavel_y'], linha['variavel_x']] = linha['rho']
+fig, eixo = plt.subplots(figsize=(8, 6.5))
+sns.heatmap(matriz, annot=True, fmt='.2f', cmap='RdBu_r', vmin=-1, vmax=1, ax=eixo,
+            mask=np.triu(np.ones_like(matriz, dtype=bool), k=1), cbar_kws={'label': 'Spearman (−1 a 1)'})
+eixo.set_title('Etapa e – Correlação de Spearman entre as variáveis')
+eixo.grid(False)
+salvar_grafico(fig, 'correlacao_spearman')
+plt.show()
+
+# %% [markdown]
+# **Leitura.** As relações mais fortes estão entre as próprias atitudes sobre IA:
+#
+# - **sentimento e intensidade de uso: 0,65 (forte).** Quem usa IA com mais frequência tem uma visão bem mais favorável dela;
+# - **confiança e intensidade de uso: 0,47 (moderada)**, e **confiança e sentimento: 0,47 (moderada)**;
+# - **anos programando e salário: 0,43 (moderada)**, o esperado: mais experiência, salário maior.
+#
+# As relações com a experiência são fracas e negativas: quem programa há mais tempo confia menos na IA (−0,15) e a usa com menos intensidade (−0,13). A relação entre salário e confiança (−0,13) vem do país, como mostrou a H6. A satisfação no trabalho não se relaciona com nenhuma atitude sobre IA (todas abaixo de 0,07).
+#
+# Há uma aparente contradição com a H4. No conjunto, o uso cresce enquanto a confiança cai; mas, dentro de 2025, quem usa mais confia mais. As duas coisas podem ser verdade ao mesmo tempo se o uso se espalhou também para quem desconfia da ferramenta, por exemplo por exigência do trabalho. A pesquisa não pergunta o motivo do uso, então isso fica como hipótese para estudos futuros. E correlação não é causa: não dá para saber se usar mais gera confiança ou se quem confia usa mais.
+
+# %% [markdown]
+# ## Resumo dos achados
+#
+# A tabela abaixo junta o resultado de cada hipótese. O veredito segue o critério explicado em "Como ler os resultados": a direção da diferença e a força da relação. Para a H4, que tem só três pontos no tempo, o veredito olha só a direção do uso e da confiança. Para a H5, olha quantas comparações vão na mesma direção no Brasil e no Global. Para a H6, que não diz a direção, exige uma diferença de verdade em todos os anos e na mesma direção.
+
+# %%
+# 1 - Veredito de cada hipótese, calculado a partir dos resultados acima
+def definir_veredito(direcao_bate, valor_forca):
+    """ Aplica o critério de veredito: a direção precisa bater com a hipótese, e a força separa sustentada de parcial. """
+    if not direcao_bate:
+        return 'Não sustentada'
+    return 'Sustentada' if abs(valor_forca) >= 0.1 else 'Parcialmente sustentada'
+
+
+def formatar(valor, casas=1):
+    """ Escreve um número com vírgula decimal, como no texto. """
+    return f'{valor:.{casas}f}'.replace('.', ',')
+
+
+dif_h1 = h1_global.loc['Perdeu confiança', 'diferenca_pp']
+veredito_h1 = definir_veredito(dif_h1 < 0, teste_h1['v_cramer'])
+veredito_h2 = definir_veredito((testes_h2['rho'] < 0).all(), testes_h2['rho'].abs().min())
+veredito_h3 = definir_veredito((testes_h3['diferenca_pp'] > 0).all(), testes_h3['v_cramer'].max())
+uso_subiu = variacao_h4.loc['Usa IA', '2023→2025 (p.p.)'] > 0
+confianca_caiu = variacao_h4.loc['Confia na IA', '2023→2025 (p.p.)'] < 0
+veredito_h4 = 'Sustentada' if (uso_subiu and confianca_caiu) else 'Não sustentada'
+mesma_direcao, comparacoes = int(validas['mesma_direcao'].sum()), len(validas)
+veredito_h5 = 'Sustentada' if mesma_direcao == comparacoes else ('Parcialmente sustentada' if mesma_direcao > comparacoes / 2 else 'Não sustentada')
+h6_consistente = all((testes_h6[testes_h6['indicador'] == i]['p_valor'] < 0.05).all() and
+                     testes_h6[testes_h6['indicador'] == i]['diferenca_pp'].apply(np.sign).nunique() == 1
+                     for i in ['Confia na IA', 'Vê ameaça'])
+veredito_h6 = definir_veredito(h6_consistente, testes_h6['v_cramer'].max())
+dif_h7 = h7_global['Baixa (0-5)'] - h7_global['Alta (8-10)']
+veredito_h7 = definir_veredito(teste_h7['rho'] < 0, teste_h7['rho'])
+
+resumo_hipoteses = pd.DataFrame([
+    {'hipotese': 'H1', 'enunciado': 'Quem usa IA também para aprender relata menos perda de confiança do que quem só gera código',
+     'resultado': veredito_h1,
+     'achado': f'Direção contrária: {formatar(h1_global.loc["Perdeu confiança", "Aprende com IA"])}% de quem aprende com IA perdeu confiança, '
+               f'contra {formatar(h1_global.loc["Perdeu confiança", "Só gera código"])}% de quem só gera código ({formatar(dif_h1)} p.p. a mais). '
+               f'A experiência pesa mais: cerca de 42% perdem confiança com até 4 anos programando, contra 10% a 14% com 20 anos ou mais.',
+     'medida': f'V de Cramér = {formatar(teste_h1["v_cramer"], 2)}', 'forca_relacao': classificar_forca(teste_h1['v_cramer']),
+     'n': teste_h1['n'], 'anos': '2025', 'ressalva': 'Só existe em 2025; mede confiança declarada, não aprendizado.'},
+    {'hipotese': 'H2', 'enunciado': 'Quanto mais anos de experiência, menor a confiança na IA',
+     'resultado': veredito_h2,
+     'achado': f'Em 2025, {formatar(testes_h2.iloc[2]["0-4 anos"])}% de quem programa há até 4 anos confia na IA, contra '
+               f'{formatar(testes_h2.iloc[2]["20+ anos"])}% de quem programa há 20 anos ou mais ({formatar(testes_h2.iloc[2]["diferenca_pp"])} p.p.). '
+               f'O padrão se repete nos três anos, e a confiança cai em todas as faixas de 2024 para 2025.',
+     'medida': f'Spearman de {formatar(testes_h2["rho"].max(), 2)} a {formatar(testes_h2["rho"].min(), 2)}',
+     'forca_relacao': classificar_forca(testes_h2['rho'].abs().min()), 'n': int(testes_h2['n'].sum()), 'anos': '2023-2025',
+     'ressalva': 'Experiência medida por anos programando, não por anos de trabalho.'},
+    {'hipotese': 'H3', 'enunciado': 'Quem está aprendendo percebe a IA como ameaça com mais frequência do que os profissionais',
+     'resultado': veredito_h3,
+     'achado': f'Em 2025, {formatar(testes_h3.iloc[1]["Aprendendo"])}% de quem está aprendendo vê ameaça, contra '
+               f'{formatar(testes_h3.iloc[1]["Profissional"])}% dos profissionais ({formatar(testes_h3.iloc[1]["diferenca_pp"])} p.p.; '
+               f'{formatar(testes_h3.iloc[0]["diferenca_pp"])} p.p. em 2024). A dúvida também é maior: cerca de 30% não têm certeza, contra 19% a 21%.',
+     'medida': f'V de Cramér = {formatar(testes_h3["v_cramer"].iloc[1], 2)} (2025) e {formatar(testes_h3["v_cramer"].iloc[0], 2)} (2024)',
+     'forca_relacao': classificar_forca(testes_h3['v_cramer'].max()), 'n': int(testes_h3['n'].sum()), 'anos': '2024-2025',
+     'ressalva': 'Força perto do limite de 0,1; grupos brasileiros pequenos.'},
+    {'hipotese': 'H4', 'enunciado': 'De 2023 a 2025, o uso de IA cresceu enquanto a confiança diminuiu',
+     'resultado': veredito_h4,
+     'achado': f'O uso foi de {formatar(variacao_h4.loc["Usa IA", 2023])}% para {formatar(variacao_h4.loc["Usa IA", 2025])}% '
+               f'(+{formatar(variacao_h4.loc["Usa IA", "2023→2025 (p.p.)"])} p.p.), e a confiança de {formatar(variacao_h4.loc["Confia na IA", 2023])}% '
+               f'para {formatar(variacao_h4.loc["Confia na IA", 2025])}% ({formatar(variacao_h4.loc["Confia na IA", "2023→2025 (p.p.)"])} p.p.), '
+               f'com a queda concentrada em 2025. O sentimento favorável caiu {formatar(-variacao_h4.loc["Sentimento favorável", "2023→2025 (p.p.)"])} p.p.',
+     'medida': 'Variação em p.p. (três pontos, sem teste)', 'forca_relacao': 'não se aplica',
+     'n': int(h4[(h4['recorte'] == 'Global') & (h4['indicador'] == 'Usa IA')]['n_grupo'].sum()), 'anos': '2023-2025',
+     'ressalva': '31,5% não responderam o uso em 2025; a amostra de 2025 é mais experiente.'},
+    {'hipotese': 'H5', 'enunciado': 'Os respondentes brasileiros seguem o mesmo padrão da amostra global',
+     'resultado': veredito_h5,
+     'achado': f'{mesma_direcao} de {comparacoes} comparações vão na mesma direção. O Brasil segue a tendência no tempo (mais uso, menos confiança), '
+               f'mas a confiança quase não cai com a experiência: 39,3% dos brasileiros com 20 anos ou mais confiam, contra 27,9% no global (2025).',
+     'medida': f'{mesma_direcao} de {comparacoes} comparações na mesma direção', 'forca_relacao': 'não se aplica',
+     'n': int(respondentes[respondentes['recorte'] == 'Brasil']['n_respondentes'].sum()), 'anos': '2023-2025',
+     'ressalva': '825 respostas brasileiras em 2025; vários subgrupos ficam perto de 30 pessoas.'},
+    {'hipotese': 'H6', 'enunciado': 'A confiança na IA e a percepção de ameaça variam conforme o salário',
+     'resultado': veredito_h6,
+     'achado': f'Dentro de cada país, a diferença entre os 25% que ganham mais e os 25% que ganham menos fica entre '
+               f'{formatar(testes_h6["diferenca_pp"].min())} e {formatar(testes_h6["diferenca_pp"].max())} p.p. e muda de direção. '
+               f'Entre países, quem paga mais confia menos (Spearman de {formatar(teste_paises["rho"], 2)}): o efeito é do país, não do salário.',
+     'medida': f'V de Cramér até {formatar(testes_h6["v_cramer"].max(), 2)}', 'forca_relacao': classificar_forca(testes_h6['v_cramer'].max()),
+     'n': int(testes_h6[testes_h6['indicador'] == 'Confia na IA']['n'].sum()), 'anos': '2023-2025 (ameaça: 2024-2025)',
+     'ressalva': 'Só países com 100 salários válidos ou mais no ano.'},
+    {'hipotese': 'H7', 'enunciado': 'Quem está menos satisfeito no trabalho usa IA com mais intensidade',
+     'resultado': veredito_h7,
+     'achado': f'Direção contrária e diferença mínima: {formatar(h7_global["Baixa (0-5)"])}% dos pouco satisfeitos usam IA todos os dias, '
+               f'contra {formatar(h7_global["Alta (8-10)"])}% dos muito satisfeitos ({formatar(dif_h7)} p.p.).',
+     'medida': f'Spearman = {formatar(teste_h7["rho"], 2)}', 'forca_relacao': classificar_forca(teste_h7['rho']),
+     'n': teste_h7['n'], 'anos': '2025', 'ressalva': 'Satisfação é só uma aproximação de pressão e prazos.'},
+])
+exportar_tabela(resumo_hipoteses, 'resumo_hipoteses')
+display(resumo_hipoteses[['hipotese', 'resultado', 'medida', 'forca_relacao', 'n', 'anos']])
+for _, linha in resumo_hipoteses.iterrows():
+    print(f'{linha["hipotese"]} ({linha["resultado"]}): {linha["achado"]}')
+
+# %% [markdown]
+# ### Síntese
+#
+# Os dados confirmam o quadro misto que a dissertação antecipava. O uso de IA cresce, mas a ferramenta não ganha a confiança de quem a usa, e o efeito sobre o profissional depende mais de quem ele é do que de como usa a IA.
+#
+# 1. **O uso cresce e a confiança cai (H4).** De 2023 a 2025, o uso subiu 34,1 p.p. e a confiança caiu 9,4 p.p., quase toda a queda em 2025.
+# 2. **Quem tem mais experiência confia menos (H2).** E a queda de 2025 foi maior justamente entre os mais experientes.
+# 3. **A perda de confiança em si mesmo é, sobretudo, um fenômeno de quem tem pouca experiência (H1).** Cerca de 4 em cada 10 pessoas com até 4 anos programando dizem ter ficado menos confiantes na própria capacidade de resolver problemas. Usar a IA para aprender não protege contra isso: quem aprende com ela relata um pouco mais de perda de confiança.
+# 4. **Quem está aprendendo sente mais ameaça e mais dúvida sobre a carreira (H3),** mas a diferença para os profissionais é pequena.
+# 5. **Salário e satisfação no trabalho quase não explicam a confiança ou o uso (H6 e H7).** A diferença que aparece no salário vem do país.
+# 6. **O Brasil usa mais e confia mais (H5).** A confiança dos brasileiros cai no tempo como no resto do mundo, mas não cai com a experiência.
+#
+# **O que isso sugere** (detalhado no relatório de insights):
+#
+# - **Para quem aprende:** a fase inicial é a que mais pesa na confiança. Usar a IA para aprender não basta; vale combinar com prática sem IA e com revisão do código gerado.
+# - **Para empresas:** medir só a adoção não diz se a equipe se desenvolve. A queda de confiança entre os mais experientes indica que eles veem limites que a produtividade percebida esconde.
+# - **Para cursos e bootcamps:** reforçar depuração e avaliação crítica do código gerado, já que, entre quem usa IA para aprender ou para gerar código, 77% se frustram com soluções "quase certas" e quase metade diz que depurar código de IA demora mais.
+
+# %% [markdown]
+# ## Registro de decisões
+#
+# Todas as decisões tomadas na análise, com o motivo, o efeito e onde foram aplicadas. A regra prática é a mesma da limpeza: o dado original é preservado, e cada decisão gera uma coluna nova ou um filtro explícito.
+
+# %%
+registro_decisoes = pd.DataFrame([
+    ("'Não informado' fica fora da base de todo percentual", 'Contar quem não respondeu como resposta distorceria os percentuais',
+     'O n de cada grupo é quem respondeu; a taxa de ausência aparece na etapa c', 'Etapa c e todas as hipóteses'),
+    ('Ausentes não são preenchidos', 'Preencher inventaria opiniões, que são o que se quer medir', 'Nenhum valor imputado', 'Etapa c'),
+    ("'Less than 1 year' vira 0,5", 'É o ponto médio entre 0 e 1', 'Cai na faixa 0-4 anos de qualquer jeito', 'Etapa b (anos_codigo)'),
+    ("'More than 50 years' vira 51", 'O 51 é só um rótulo para "mais de 50"; mantém a ordem sem inventar valor',
+     'A coluna não tem média; H2 usa faixas e Spearman usa a ordem', 'Etapa b (anos_codigo)'),
+    ('Em 2025, anos programando acima de 50 viram 51', 'Em 2025 a resposta ia de 1 a 100, sem a opção "mais de 50"; a régua precisa ser a mesma',
+     '178 respostas de 2025 passam a valer 51', 'Etapa d (anos_codigo)'),
+    ('Anos programando acima da idade máxima da faixa etária viram NaN, antes do teto de 51', 'São respostas impossíveis; o teto antes da regra as esconderia',
+     '97 respostas (25, 18 e 54 por ano), 0,05% das válidas, saem da H2 e da correlação', 'Etapa d (anos_codigo)'),
+    ('JobSat convertida para número', 'A H7 precisa de média, mediana e correlação; o guia mantinha como texto', 'Coluna satisfacao (0 a 10)', 'Etapa b'),
+    ('AITrust e AISentiment em escala de 1 a 5, na ordem da pergunta', 'Permite a correlação de Spearman, que só usa a ordem',
+     'Colunas confianca_ia e sentimento_ia; os percentuais usam as categorias', 'Etapa b'),
+    ("'Unsure' fica fora da escala de sentimento", '"Não tenho certeza" é falta de opinião, não um ponto entre favorável e desfavorável',
+     '4.587 respostas fora da correlação; entram na base do sentimento favorável', 'Etapa b'),
+    ('Salário válido entre US$ 1.000 e o percentil 99 de cada ano', 'Abaixo, valores que parecem mensais ou erro; acima, milhões que distorcem',
+     'Saem 1.137, 780 e 963 salários (2,4% a 4,0%)', 'Etapa d (salario_filtrado)'),
+    ('Regra do IQR não usada no salário', 'Cortaria salários reais acima de cerca de US$ 220 mil, comuns nos Estados Unidos', 'Nenhum', 'Etapa d'),
+    ('AnnualCompensation não usada', 'Está em moeda local e não é comparável entre países', 'Só ConvertedCompYearly entra', 'Etapa d'),
+    ('WorkExp não usada', 'Falta em mais da metade das respostas de 2023 e 2024', 'A experiência vem de YearsCode', 'Etapas c e d'),
+    ('Uso de IA harmonizado em sim/não', 'Em 2025 a pergunta passou a medir frequência', 'Todo "Yes..." conta como uso nos três anos', 'Etapa b e H4'),
+    ('Intensidade de uso só em 2025, com "No, but I plan to soon" em "Não usa"', 'Só 2025 mede frequência; quem planeja usar ainda não usa',
+     'Quatro níveis: não usa, mensal ou rara, semanal, diária', 'H7'),
+    ('Grupos da H1: aprende com IA × só gera código', 'Aprender = marcou aprender conceitos ou sobre um código; só código = marcou escrever código e nenhuma tarefa de aprendizado',
+     '18.820 pessoas nos dois grupos; 3.384 que só fazem outras tarefas ficam de fora', 'H1'),
+    ('Perfis da H3: aprendendo × profissional', 'São os dois perfis que a hipótese compara', 'Os outros perfis ficam de fora', 'H3'),
+    ('Quartil de salário dentro do país e ano, com 100 salários ou mais', 'O salário em dólar mistura salário e país', 'Países pequenos ficam fora da H6', 'H6'),
+    ('Faixas de satisfação: baixa (0-5), média (6-7), alta (8-10)', 'Grupos de tamanho razoável e fáceis de ler', 'Base da H7', 'H7'),
+    ('Grupos com menos de 30 pessoas marcados como amostra pequena', 'Com poucos casos, uma pessoa muda muito o percentual', 'Coluna amostra_pequena; não são interpretados', 'Todas as tabelas'),
+    ('Leitura principal em p.p.; força da relação (V de Cramér e Spearman) como apoio', 'Com amostras grandes quase tudo passa no teste; a força diz se a diferença importa',
+     'Régua de Cohen (1988): desprezível, fraca, moderada, forte', 'Todas as hipóteses'),
+    ('Critério de veredito por direção e força (0,1)', 'Torna o veredito explícito e igual para todas as hipóteses',
+     'H4 olha só a direção; H5 a maioria das comparações; H6 exige diferença em todos os anos', 'Resumo dos achados'),
+    ('Conferências extras em H1 (experiência e perfil) e H6 (países)', 'Testar a explicação alternativa mais óbvia de cada resultado',
+     'Sustentam as leituras; não geram tabela nova no painel', 'H1 e H6'),
+    ('Última semana do Trends fora das médias', 'Estava em andamento na exportação (13/12/2026)', 'Média anual com semanas completas', 'Google Trends'),
+    ('Termos relacionados do Trends fora', 'O arquivo não foi limpo e quase não tem conteúdo', 'Nenhum', 'Google Trends'),
+    ('Trends só como contexto, sem correlação com o Stack Overflow', 'Busca não é uso, e três pontos não sustentam correlação', 'Comparação lado a lado, sem teste', 'Google Trends'),
+], columns=['decisao', 'motivo', 'efeito', 'onde'])
+exportar_tabela(registro_decisoes, 'registro_decisoes')
+display(registro_decisoes)
+
+# %% [markdown]
+# ## Roteiro do painel no Looker Studio
+#
+# Cada CSV de `dados_painel/` vira uma aba na planilha "Painel – IA e desenvolvedores", no Google Planilhas. No Looker Studio, cada aba é uma fonte de dados. As tabelas já trazem o percentual calculado na base certa, então os gráficos só precisam somar ou mostrar a coluna `percentual`, sem campos calculados. Nas tabelas com a coluna `recorte`, um controle de filtro Global/Brasil vale para a página toda.
+#
+# | Página | Aba (fonte de dados) | Gráfico sugerido | Filtros |
+# |---|---|---|---|
+# | 1. Abertura: pergunta e amostra | `geral_respondentes_por_ano` | Barras por ano e cartões com o n | `recorte` |
+# | 2. Tendência (H4) e Brasil no Google | `h4_uso_confianca_por_ano` | Linhas por ano, uma por indicador | `recorte` |
+# | | `trends_semanal` | Série temporal (`semana` como data) | — |
+# | | `trends_anual` | Barras por ano | — |
+# | | `trends_estados` | Mapa geográfico (`codigo_iso` como subdivisão de país) | — |
+# | 3. Desenvolvimento e carreira (H1 e H3) | `h1_frustracoes_por_forma_uso` | Barras agrupadas: indicador × forma de uso | `recorte` |
+# | | `h3_ameaca_por_perfil` | Barras agrupadas: perfil × ano | `recorte`, `indicador` |
+# | 4. Quem confia (H2 e H6) | `h2_confianca_por_experiencia` | Linhas: faixa de experiência × ano | `recorte` |
+# | | `h6_por_faixa_salarial` | Barras: quartil × ano | `recorte`, `indicador` |
+# | 5. Satisfação e uso (H7) | `h7_uso_diario_por_satisfacao` | Barras por faixa de satisfação | `recorte` |
+# | | `h7_satisfacao_por_intensidade` | Tabela com média e mediana | `recorte` |
+# | 6. Brasil × Global (H5) | `h5_brasil_global` | Tabela com mapa de calor em `diferenca_pp` | `hipotese` |
+# | 7. Achados e ações | `resumo_hipoteses` | Tabela: hipótese, resultado, achado | — |
+# | Apêndice: qualidade dos dados | `aed_ausentes`, `correlacao_spearman`, `registro_decisoes` | Tabelas | `ano` |
+#
+# **Cuidados no painel**
+#
+# - Mostrar o `n_grupo` junto do percentual (por exemplo, como dica de ferramenta) e esconder ou marcar as linhas com `amostra_pequena`.
+# - Nas frustrações da H1, não usar barras empilhadas em 100%: uma pessoa pode marcar várias frustrações.
+# - Usar a agregação "Média" ou "Máximo" na coluna `percentual`, nunca "Soma", quando o gráfico juntar linhas.
+# - O Trends é contexto: deixar escrito na página que busca não é uso.

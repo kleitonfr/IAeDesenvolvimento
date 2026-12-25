@@ -1,0 +1,51 @@
+hipotese,indicador,ano,grupo,percentual_global,percentual_brasil,diferenca_pp,n_brasil,amostra_pequena
+H1,Perdeu confiança,2025,Aprende com IA,25.6,30.6,5.0,425,False
+H1,Perdeu confiança,2025,Só gera código,19.7,15.5,-4.2,71,False
+H2,Confia na IA,2023,0-4 anos,53.4,45.8,-7.6,271,False
+H2,Confia na IA,2023,5-9 anos,44.0,44.8,0.8,442,False
+H2,Confia na IA,2023,10-19 anos,38.2,43.7,5.5,558,False
+H2,Confia na IA,2023,20+ anos,35.7,47.8,12.1,316,False
+H2,Confia na IA,2024,0-4 anos,51.8,48.7,-3.1,156,False
+H2,Confia na IA,2024,5-9 anos,43.5,45.5,2.0,255,False
+H2,Confia na IA,2024,10-19 anos,39.5,43.1,3.6,332,False
+H2,Confia na IA,2024,20+ anos,38.7,50.3,11.6,153,False
+H2,Confia na IA,2025,0-4 anos,48.2,45.5,-2.7,88,False
+H2,Confia na IA,2025,5-9 anos,36.0,40.7,4.7,162,False
+H2,Confia na IA,2025,10-19 anos,31.5,35.3,3.8,292,False
+H2,Confia na IA,2025,20+ anos,27.9,39.3,11.4,219,False
+H3,Vê ameaça,2024,Aprendendo,17.2,2.3,-14.9,44,False
+H3,Vê ameaça,2024,Profissional,11.6,10.2,-1.4,920,False
+H3,Vê ameaça,2025,Aprendendo,22.2,13.5,-8.7,37,False
+H3,Vê ameaça,2025,Profissional,14.8,14.8,0.0,643,False
+H4,Usa IA,2023,Todos,44.4,48.2,3.8,2042,False
+H4,Usa IA,2024,Todos,61.8,66.0,4.2,1367,False
+H4,Usa IA,2025,Todos,78.5,85.9,7.4,790,False
+H4,Confia na IA,2023,Todos,42.2,45.2,3.0,1591,False
+H4,Confia na IA,2024,Todos,43.0,45.9,2.9,900,False
+H4,Confia na IA,2025,Todos,32.8,39.2,6.4,780,False
+H4,Sentimento favorável,2023,Todos,76.3,82.0,5.7,1593,False
+H4,Sentimento favorável,2024,Todos,72.0,80.1,8.1,1109,False
+H4,Sentimento favorável,2025,Todos,59.7,71.2,11.5,779,False
+H6,Confia na IA,2023,Q1,40.7,46.5,5.8,258,False
+H6,Confia na IA,2023,Q2,39.7,43.1,3.4,232,False
+H6,Confia na IA,2023,Q3,38.2,48.9,10.7,235,False
+H6,Confia na IA,2023,Q4,36.2,44.9,8.7,243,False
+H6,Confia na IA,2024,Q1,39.9,41.7,1.8,132,False
+H6,Confia na IA,2024,Q2,39.8,44.3,4.5,106,False
+H6,Confia na IA,2024,Q3,39.8,47.6,7.8,103,False
+H6,Confia na IA,2024,Q4,36.6,44.0,7.4,109,False
+H6,Confia na IA,2025,Q1,29.4,35.6,6.2,146,False
+H6,Confia na IA,2025,Q2,30.4,42.3,11.9,149,False
+H6,Confia na IA,2025,Q3,31.6,39.6,8.0,149,False
+H6,Confia na IA,2025,Q4,31.3,36.3,5.0,146,False
+H6,Vê ameaça,2024,Q1,10.8,8.1,-2.7,149,False
+H6,Vê ameaça,2024,Q2,10.8,8.1,-2.7,135,False
+H6,Vê ameaça,2024,Q3,10.6,11.2,0.6,134,False
+H6,Vê ameaça,2024,Q4,9.2,8.0,-1.2,137,False
+H6,Vê ameaça,2025,Q1,14.5,15.7,1.2,153,False
+H6,Vê ameaça,2025,Q2,13.2,10.7,-2.5,150,False
+H6,Vê ameaça,2025,Q3,13.0,18.5,5.5,151,False
+H6,Vê ameaça,2025,Q4,13.9,11.2,-2.7,152,False
+H7,Uso diário,2025,Baixa (0-5),48.3,63.4,15.1,101,False
+H7,Uso diário,2025,Média (6-7),49.5,57.2,7.7,145,False
+H7,Uso diário,2025,Alta (8-10),51.9,58.7,6.8,361,False

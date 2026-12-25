@@ -1,0 +1,41 @@
+ano,recorte,faixa_salarial,indicador,percentual,n_grupo,amostra_pequena
+2023,Brasil,Q1,Confia na IA,46.5,258,False
+2023,Brasil,Q2,Confia na IA,43.1,232,False
+2023,Brasil,Q3,Confia na IA,48.9,235,False
+2023,Brasil,Q4,Confia na IA,44.9,243,False
+2023,Global,Q1,Confia na IA,40.7,7671,False
+2023,Global,Q2,Confia na IA,39.7,7463,False
+2023,Global,Q3,Confia na IA,38.2,7593,False
+2023,Global,Q4,Confia na IA,36.2,7687,False
+2024,Brasil,Q1,Confia na IA,41.7,132,False
+2024,Brasil,Q2,Confia na IA,44.3,106,False
+2024,Brasil,Q3,Confia na IA,47.6,103,False
+2024,Brasil,Q4,Confia na IA,44.0,109,False
+2024,Global,Q1,Confia na IA,39.9,3251,False
+2024,Global,Q2,Confia na IA,39.8,3021,False
+2024,Global,Q3,Confia na IA,39.8,3002,False
+2024,Global,Q4,Confia na IA,36.6,3131,False
+2025,Brasil,Q1,Confia na IA,35.6,146,False
+2025,Brasil,Q2,Confia na IA,42.3,149,False
+2025,Brasil,Q3,Confia na IA,39.6,149,False
+2025,Brasil,Q4,Confia na IA,36.3,146,False
+2025,Global,Q1,Confia na IA,29.4,5055,False
+2025,Global,Q2,Confia na IA,30.4,5107,False
+2025,Global,Q3,Confia na IA,31.6,5081,False
+2025,Global,Q4,Confia na IA,31.3,5059,False
+2024,Brasil,Q1,Vê ameaça,8.1,149,False
+2024,Brasil,Q2,Vê ameaça,8.1,135,False
+2024,Brasil,Q3,Vê ameaça,11.2,134,False
+2024,Brasil,Q4,Vê ameaça,8.0,137,False
+2024,Global,Q1,Vê ameaça,10.8,3797,False
+2024,Global,Q2,Vê ameaça,10.8,3682,False
+2024,Global,Q3,Vê ameaça,10.6,3702,False
+2024,Global,Q4,Vê ameaça,9.2,3847,False
+2025,Brasil,Q1,Vê ameaça,15.7,153,False
+2025,Brasil,Q2,Vê ameaça,10.7,150,False
+2025,Brasil,Q3,Vê ameaça,18.5,151,False
+2025,Brasil,Q4,Vê ameaça,11.2,152,False
+2025,Global,Q1,Vê ameaça,14.5,5190,False
+2025,Global,Q2,Vê ameaça,13.2,5215,False
+2025,Global,Q3,Vê ameaça,13.0,5211,False
+2025,Global,Q4,Vê ameaça,13.9,5227,False
