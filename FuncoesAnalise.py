@@ -92,3 +92,101 @@ def codificar_sentimento(serie):
     'Indifferent' é uma posição (nem a favor nem contra) e vale 3. 'Unsure' fica de fora (NaN), porque
     "não tenho certeza" é falta de opinião, e não um ponto entre favorável e desfavorável. """
     return serie.map(ESCALA_SENTIMENTO).astype(float)
+
+
+# 2 - Classificações e marcações usadas nas hipóteses
+
+def _respondida(serie):
+    """ Indica onde a pergunta tem resposta: nem NaN (pergunta inexistente no ano) nem 'Não informado'. """
+    return serie.notna() & (serie != NAO_INFORMADO)
+
+
+def classificar_uso_ia(serie):
+    """ Cria a coluna "usa IA: sim/não" a partir de AISelect.
+
+    Em 2023 e 2024 a resposta era 'Yes' ou 'No...'. Em 2025 virou frequência de uso ('Yes, I use AI tools daily',
+    'weekly', 'monthly or infrequently'). Para comparar os três anos, todo 'Yes...' vale 1 e todo 'No...' vale 0. """
+    resultado = pd.Series(np.nan, index=serie.index)
+    resultado[serie.str.startswith('Yes', na=False)] = 1.0
+    resultado[serie.str.startswith('No', na=False)] = 0.0
+    return resultado
+
+
+ORDEM_INTENSIDADE = ['Não usa', 'Mensal ou rara', 'Semanal', 'Diária']
+ESCALA_INTENSIDADE = {'Não usa': 0, 'Mensal ou rara': 1, 'Semanal': 2, 'Diária': 3}
+
+
+def classificar_intensidade_uso(serie):
+    """ Classifica a intensidade de uso de IA, que só existe em 2025.
+
+    'No, but I plan to soon' entra em "Não usa" junto com "No, and I don't plan to", porque a pessoa ainda não usa.
+    O 'Yes' de 2023 e 2024 não diz a frequência e fica NaN. """
+    intensidade = serie.map({
+        'Yes, I use AI tools daily': 'Diária',
+        'Yes, I use AI tools weekly': 'Semanal',
+        'Yes, I use AI tools monthly or infrequently': 'Mensal ou rara',
+    })
+    intensidade[serie.str.startswith('No', na=False)] = 'Não usa'
+    return intensidade
+
+
+def marcar_categorias(serie, positivas, ignorar=()):
+    """ Marca 1 nas respostas que estão em 'positivas' e 0 nas demais respostas.
+
+    Quem não respondeu (NaN ou 'Não informado') fica NaN e sai da base do percentual. As categorias em 'ignorar'
+    também ficam NaN, para quando uma resposta não deve contar na base. """
+    resultado = pd.Series(np.nan, index=serie.index)
+    resultado[_respondida(serie)] = 0.0
+    resultado[serie.isin(positivas)] = 1.0
+    resultado[serie.isin(list(ignorar))] = np.nan
+    return resultado
+
+
+ORDEM_EXPERIENCIA = ['0-4 anos', '5-9 anos', '10-19 anos', '20+ anos']
+
+
+def classificar_faixa_experiencia(anos):
+    """ Agrupa os anos programando em quatro faixas. Quem tem 51 (mais de 50) ou 100 cai em '20+ anos' do mesmo jeito. """
+    return pd.cut(anos, bins=[0, 5, 10, 20, np.inf], right=False, labels=ORDEM_EXPERIENCIA)
+
+
+def classificar_perfil(serie):
+    """ Separa quem está aprendendo a programar dos desenvolvedores de profissão (H3). Os outros perfis ficam de fora. """
+    return serie.map({'I am learning to code': 'Aprendendo', 'I am a developer by profession': 'Profissional'})
+
+
+ORDEM_SATISFACAO = ['Baixa (0-5)', 'Média (6-7)', 'Alta (8-10)']
+
+
+def classificar_faixa_satisfacao(nota):
+    """ Agrupa a satisfação no trabalho (0 a 10) em baixa (0 a 5), média (6 e 7) e alta (8 a 10). """
+    return pd.cut(nota, bins=[-0.5, 5.5, 7.5, 10.5], labels=ORDEM_SATISFACAO)
+
+
+def marcar_opcoes(df, colunas, trechos):
+    """ Marca quem escolheu alguma das opções procuradas numa pergunta de resposta múltipla (opções separadas por ';').
+
+    A busca é por um trecho do texto, e não pela opção inteira: algumas opções usam o apóstrofo tipográfico (I’ve),
+    e comparar o texto completo falharia. Vale 1 se alguma das colunas tem algum dos trechos, 0 se a pessoa respondeu
+    mas não escolheu nenhum, e NaN se ela não respondeu nenhuma das colunas. """
+    respondeu = pd.Series(False, index=df.index)
+    escolheu = pd.Series(False, index=df.index)
+    for coluna in colunas:
+        respondeu = respondeu | _respondida(df[coluna])
+        for trecho in trechos:
+            escolheu = escolheu | df[coluna].str.contains(trecho, regex=False, na=False)
+    resultado = pd.Series(np.nan, index=df.index)
+    resultado[respondeu] = 0.0
+    resultado[escolheu] = 1.0
+    return resultado
+
+
+def classificar_forma_uso(aprender, codigo):
+    """ Define os dois grupos da H1.
+
+    'Aprende com IA' é quem usa IA para aprender conceitos novos ou sobre um código. 'Só gera código' é quem usa IA
+    para escrever código e não marcou nenhuma tarefa de aprendizado. Quem só faz outras tarefas fica de fora. """
+    resultado = pd.Series(np.nan, index=aprender.index, dtype=object)
+    resultado[aprender == 1] = 'Aprende com IA'
+    resultado[(codigo == 1) & (aprender == 0)] = 'Só gera código'
+    return resultado
