@@ -1,0 +1,17 @@
+ano,recorte,forma_uso,indicador,percentual,n_grupo,amostra_pequena
+2025,Brasil,Aprende com IA,Perdeu confiança,30.6,425,False
+2025,Brasil,Só gera código,Perdeu confiança,15.5,71,False
+2025,Global,Aprende com IA,Perdeu confiança,25.6,15333,False
+2025,Global,Só gera código,Perdeu confiança,19.7,3155,False
+2025,Brasil,Aprende com IA,Soluções quase certas,75.1,425,False
+2025,Brasil,Só gera código,Soluções quase certas,70.4,71,False
+2025,Global,Aprende com IA,Soluções quase certas,77.1,15333,False
+2025,Global,Só gera código,Soluções quase certas,76.8,3155,False
+2025,Brasil,Aprende com IA,Depuração mais demorada,39.8,425,False
+2025,Brasil,Só gera código,Depuração mais demorada,47.9,71,False
+2025,Global,Aprende com IA,Depuração mais demorada,47.7,15333,False
+2025,Global,Só gera código,Depuração mais demorada,47.5,3155,False
+2025,Brasil,Aprende com IA,Difícil entender o código,14.8,425,False
+2025,Brasil,Só gera código,Difícil entender o código,14.1,71,False
+2025,Global,Aprende com IA,Difícil entender o código,17.6,15333,False
+2025,Global,Só gera código,Difícil entender o código,16.8,3155,False

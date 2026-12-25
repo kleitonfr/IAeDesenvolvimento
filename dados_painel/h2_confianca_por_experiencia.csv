@@ -1,0 +1,25 @@
+ano,recorte,faixa_experiencia,percentual,n_grupo,amostra_pequena
+2023,Brasil,0-4 anos,45.8,271,False
+2023,Brasil,5-9 anos,44.8,442,False
+2023,Brasil,10-19 anos,43.7,558,False
+2023,Brasil,20+ anos,47.8,316,False
+2023,Global,0-4 anos,53.4,11269,False
+2023,Global,5-9 anos,44.0,17283,False
+2023,Global,10-19 anos,38.2,18730,False
+2023,Global,20+ anos,35.7,13743,False
+2024,Brasil,0-4 anos,48.7,156,False
+2024,Brasil,5-9 anos,45.5,255,False
+2024,Brasil,10-19 anos,43.1,332,False
+2024,Brasil,20+ anos,50.3,153,False
+2024,Global,0-4 anos,51.8,5956,False
+2024,Global,5-9 anos,43.5,10704,False
+2024,Global,10-19 anos,39.5,11158,False
+2024,Global,20+ anos,38.7,7734,False
+2025,Brasil,0-4 anos,45.5,88,False
+2025,Brasil,5-9 anos,40.7,162,False
+2025,Brasil,10-19 anos,35.3,292,False
+2025,Brasil,20+ anos,39.3,219,False
+2025,Global,0-4 anos,48.2,2906,False
+2025,Global,5-9 anos,36.0,6962,False
+2025,Global,10-19 anos,31.5,10939,False
+2025,Global,20+ anos,27.9,12097,False

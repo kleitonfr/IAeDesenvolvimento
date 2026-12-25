@@ -46,6 +46,7 @@
 
 # %%
 # 1 - Bibliotecas e configurações
+import textwrap
 from pathlib import Path
 
 import numpy as np
@@ -437,3 +438,364 @@ display(df_h.groupby('ano')[colunas_novas].count().T)
 # 6 - Recortes: Global (todos, inclusive o Brasil) e Brasil
 df_recortes = pd.concat([df_h.assign(recorte='Global'), df_h[df_h['brasil']].assign(recorte='Brasil')], ignore_index=True)
 print(df_recortes.groupby(['recorte', 'ano']).size())
+
+# %% [markdown]
+# ## Como ler os resultados das hipóteses
+#
+# Cada hipótese compara grupos: quem está aprendendo e quem já é profissional, faixas de experiência, faixas de salário. A leitura segue sempre os mesmos quatro passos. Os números deste quadro são **ilustrativos**, não são resultados.
+#
+# **Passo 1 — Comparar percentuais.** Por exemplo: "entre quem está aprendendo, 15% vê a IA como ameaça; entre profissionais, 12%". A diferença é de **3 pontos percentuais (p.p.)**. Esta é a leitura principal, a que vai para o painel e para o relatório.
+#
+# **Passo 2 — A diferença é de verdade ou foi sorte?** Pense numa moeda: jogada 10 vezes, dar 6 caras não prova que ela é viciada; jogada 10 mil vezes, dar 6 mil caras prova. Quanto mais respostas, menos espaço para sorte. O **teste qui-quadrado** mede essa chance de ter sido sorte, e o resultado dele é o **valor-p**: quanto menor, menos provável que a diferença seja sorte (abaixo de 0,05 costuma ser considerado "de verdade"). Com dezenas de milhares de respostas, como aqui, quase toda diferença passa no teste. A exceção são os grupos pequenos do Brasil.
+#
+# **Passo 3 — A diferença é grande?** "De verdade" não quer dizer "importante". Uma diferença de 3 p.p. com 30 mil pessoas é real, mas pequena. O **V de Cramér** é uma nota de 0 a 1 que responde: *saber o grupo da pessoa ajuda a adivinhar a resposta dela?* Vale 0 quando não ajuda nada e 1 quando ajuda totalmente (todo mundo de um grupo responde "sim" e ninguém do outro responde).
+#
+# **Passo 4 — A régua.** Pela referência usual (COHEN, 1988), a relação é:
+#
+# | V de Cramér ou Spearman (sem o sinal) | Força da relação |
+# |---|---|
+# | abaixo de 0,1 | desprezível |
+# | de 0,1 a 0,3 | fraca |
+# | de 0,3 a 0,5 | moderada |
+# | 0,5 ou mais | forte |
+#
+# Em pesquisas de opinião, quase tudo fica entre 0 e 0,3, e isso é normal.
+#
+# **E quando as duas variáveis têm ordem?** Para perguntas como "quem tem mais experiência confia menos?", usamos a **correlação de Spearman**. Imagine colocar as pessoas em duas filas, uma por anos de experiência e outra por nível de confiança. Se as duas filas ficam na mesma ordem, o valor fica perto de 1; em ordem invertida, perto de −1; sem padrão, perto de 0. A régua é a mesma, olhando o valor sem o sinal.
+#
+# **Glossário rápido**
+#
+# - **p.p. (pontos percentuais):** diferença entre dois percentuais. De 12% para 15% são 3 p.p.
+# - **n:** número de pessoas que entraram na conta de um grupo. Grupos com menos de 30 pessoas são marcados como amostra pequena e não são interpretados.
+# - **base:** quem entra no cálculo do percentual. Aqui, sempre quem respondeu a pergunta.
+# - **valor-p:** chance de a diferença observada ser só sorte.
+# - **quartil:** cada um dos quatro grupos de mesmo tamanho em que se divide uma lista ordenada (Q1 = os 25% mais baixos).
+# - **mediana:** o valor do meio de uma lista ordenada. Ao contrário da média, não é puxada por poucos valores extremos.
+#
+# **Critério de veredito.** Cada hipótese termina com um veredito, pela direção da diferença e pela força da relação:
+#
+# - **sustentada:** a diferença vai na direção da hipótese e a relação é pelo menos fraca (0,1 ou mais);
+# - **parcialmente sustentada:** a direção bate, mas a relação é desprezível (menos de 0,1);
+# - **não sustentada:** a direção é contrária ou não há diferença.
+
+# %%
+# Funções de apoio à leitura, usadas em todas as hipóteses
+def descrever_associacao(df_teste, coluna_grupo, coluna_resposta):
+    """ Roda o qui-quadrado e o V de Cramér e devolve uma linha pronta para leitura. """
+    resultado = testar_associacao(df_teste, coluna_grupo, coluna_resposta)
+    resultado['forca'] = classificar_forca(resultado['v_cramer'])
+    return resultado
+
+
+def descrever_spearman(df_teste, x, y):
+    """ Roda o Spearman e devolve uma linha pronta para leitura. """
+    resultado = testar_spearman(df_teste, x, y)
+    resultado['forca'] = classificar_forca(resultado['rho'])
+    return resultado
+
+
+def rotular_barras(eixo):
+    """ Escreve o percentual em cima de cada barra. """
+    for grupo in eixo.containers:
+        eixo.bar_label(grupo, fmt='%.1f%%', fontsize=8, padding=2)
+
+
+# %% [markdown]
+# ## H1: aprender com a IA × só gerar código
+#
+# **Hipótese.** Quem usa IA também para aprender relata menos perda de confiança na própria capacidade de resolver problemas do que quem a usa apenas para gerar código.
+#
+# **Como testamos.** Só dá para testar em 2025, o único ano em que a pergunta sobre frustrações (`AIFrustration`) traz a opção "I’ve become less confident in my own problem-solving". Os dois grupos saem das tarefas que a pessoa faz com IA, principal ou parcialmente:
+#
+# - **Aprende com IA:** marcou "Learning new concepts or technologies" ou "Learning about a codebase";
+# - **Só gera código:** marcou "Writing code" e nenhuma tarefa de aprendizado.
+#
+# A base é quem respondeu as tarefas e as frustrações. Como a pessoa pode marcar várias frustrações, os percentuais de cada grupo não somam 100%. Além da perda de confiança, a tabela mostra as outras três frustrações citadas na dissertação, para comparar.
+
+# %%
+# 1 - Percentual de cada frustração por forma de uso (consulta SQL da primeira frustração)
+frustracoes = {
+    'perdeu_confianca': 'Perdeu confiança',
+    'frustracao_quase_certa': 'Soluções quase certas',
+    'frustracao_depuracao': 'Depuração mais demorada',
+    'frustracao_entender': 'Difícil entender o código',
+}
+partes = []
+for coluna, rotulo in frustracoes.items():
+    parte = calcular_percentual(df_recortes, ['ano', 'recorte', 'forma_uso'], coluna, mostrar_sql=(coluna == 'perdeu_confianca'))
+    partes.append(parte.assign(indicador=rotulo))
+h1 = pd.concat(partes, ignore_index=True)[['ano', 'recorte', 'forma_uso', 'indicador', 'percentual', 'n_grupo', 'amostra_pequena']]
+exportar_tabela(h1, 'h1_frustracoes_por_forma_uso')
+display(h1.pivot_table(index=['recorte', 'indicador'], columns='forma_uso', values='percentual'))
+display(h1[h1['indicador'] == 'Perdeu confiança'])
+
+# %%
+# 2 - Diferença e força da relação (Global, 2025)
+df_2025 = df_h[df_h['ano'] == 2025]
+h1_global = h1[(h1['recorte'] == 'Global')].pivot(index='indicador', columns='forma_uso', values='percentual')
+h1_global['diferenca_pp'] = (h1_global['Aprende com IA'] - h1_global['Só gera código']).round(1)
+coluna_de = {rotulo: coluna for coluna, rotulo in frustracoes.items()}
+h1_global['v_cramer'] = [round(descrever_associacao(df_2025, 'forma_uso', coluna_de[indicador])['v_cramer'], 3)
+                         for indicador in h1_global.index]
+h1_global['forca'] = h1_global['v_cramer'].map(classificar_forca)
+display(h1_global)
+teste_h1 = descrever_associacao(df_2025, 'forma_uso', 'perdeu_confianca')
+print(teste_h1)
+
+# %%
+# 3 - Conferência: a diferença se mantém dentro de cada faixa de experiência e de cada perfil?
+# Se quem aprende com IA for, em média, menos experiente, a perda de confiança pode vir da experiência, e não da forma de uso
+controle_h1 = calcular_percentual(df_2025, ['faixa_experiencia', 'forma_uso'], 'perdeu_confianca')
+display(controle_h1.pivot(index='faixa_experiencia', columns='forma_uso', values=['percentual', 'n_grupo']))
+controle_perfil_h1 = calcular_percentual(df_2025, ['perfil', 'forma_uso'], 'perdeu_confianca')
+display(controle_perfil_h1.pivot(index='perfil', columns='forma_uso', values=['percentual', 'n_grupo']))
+print('Mediana de anos programando por grupo:', df_2025.groupby('forma_uso')['anos_codigo'].median().to_dict())
+
+# %%
+# 4 - Gráfico
+fig, eixo = plt.subplots(figsize=(9, 4.5))
+dados_grafico = h1[h1['recorte'] == 'Global']
+sns.barplot(data=dados_grafico, x='indicador', y='percentual', hue='forma_uso', ax=eixo,
+            order=list(frustracoes.values()), hue_order=['Aprende com IA', 'Só gera código'])
+rotular_barras(eixo)
+n_grupos = dados_grafico[dados_grafico['indicador'] == 'Perdeu confiança'].set_index('forma_uso')['n_grupo']
+eixo.set_title(f'H1 – Frustrações com a IA por forma de uso (2025)\n'
+               f'Aprende com IA: n = {n_grupos["Aprende com IA"]:,} · Só gera código: n = {n_grupos["Só gera código"]:,}'.replace(',', '.'))
+eixo.set_xlabel('')
+eixo.set_ylabel('% do grupo que marcou a frustração')
+eixo.set_xticks(eixo.get_xticks(), [textwrap.fill(r.get_text(), 16) for r in eixo.get_xticklabels()])
+eixo.legend(title='')
+salvar_grafico(fig, 'h1_frustracoes_por_forma_uso')
+plt.show()
+
+# %% [markdown]
+# **Leitura.** O resultado vai na direção **contrária** à hipótese. Em 2025, 25,6% de quem usa IA também para aprender diz ter ficado menos confiante na própria capacidade de resolver problemas, contra 19,7% de quem só gera código: 5,9 p.p. a mais, e não a menos. A diferença é de verdade (valor-p muito abaixo de 0,05, com 18.488 pessoas), mas a força da relação é desprezível (V de Cramér de 0,05): saber a forma de uso quase não ajuda a prever quem perde confiança. Nas outras três frustrações, os dois grupos ficam praticamente iguais (diferenças de 0,2 a 0,8 p.p.).
+#
+# **O que pesa mais é a experiência.** A perda de confiança cai de cerca de 42% entre quem programa há até 4 anos para 10% a 14% entre quem programa há 20 anos ou mais. Dentro das faixas de 5 anos ou mais, quem aprende com IA continua relatando 4 a 6 p.p. mais perda de confiança, então a diferença não vem só de esse grupo ser menos experiente (mediana de 13 anos programando, contra 15). Uma leitura possível é que quem usa a IA para aprender está, por definição, em um terreno que ainda não domina, e por isso percebe melhor os próprios limites. Os dados não permitem separar causa e efeito.
+#
+# **Veredito: não sustentada.** A forma de uso não protege a confiança; a experiência, sim. Isso não contradiz o estudo de Shen e Tamkin (2026), que mediu aprendizado em um teste, e não a confiança declarada.
+
+# %% [markdown]
+# ## H2: anos de experiência × confiança na IA
+#
+# **Hipótese.** Quanto mais anos de experiência, menor a confiança na precisão das respostas da IA.
+#
+# **Como testamos.** A experiência vem de `anos_codigo` (anos programando, etapa b), em quatro faixas: 0-4, 5-9, 10-19 e 20 anos ou mais. A confiança é o percentual de quem confia "muito" ou "um pouco" (`AITrust`), sobre quem respondeu. A comparação é feita dentro de cada ano, o que também ajuda a separar o efeito da experiência da mudança de perfil da amostra de 2025 (etapa d). A força da relação vem do Spearman entre os anos programando e a escala de confiança de 1 a 5.
+
+# %%
+# 1 - Percentual que confia na IA por faixa de experiência e ano
+h2 = calcular_percentual(df_recortes, ['ano', 'recorte', 'faixa_experiencia'], 'confia_ia', mostrar_sql=True)
+h2 = h2[['ano', 'recorte', 'faixa_experiencia', 'percentual', 'n_grupo', 'amostra_pequena']]
+exportar_tabela(h2, 'h2_confianca_por_experiencia')
+display(h2.pivot_table(index=['recorte', 'faixa_experiencia'], columns='ano', values='percentual', observed=True))
+
+# %%
+# 2 - Diferença entre os extremos e força da relação, por ano (Global)
+testes_h2 = []
+for ano in [2023, 2024, 2025]:
+    linha = h2[(h2['recorte'] == 'Global') & (h2['ano'] == ano)].set_index('faixa_experiencia')['percentual']
+    teste = descrever_spearman(df_h[df_h['ano'] == ano], 'anos_codigo', 'confianca_ia')
+    testes_h2.append({'ano': ano, '0-4 anos': linha['0-4 anos'], '20+ anos': linha['20+ anos'],
+                      'diferenca_pp': round(linha['20+ anos'] - linha['0-4 anos'], 1),
+                      'rho': round(teste['rho'], 3), 'n': teste['n'], 'forca': teste['forca']})
+testes_h2 = pd.DataFrame(testes_h2)
+display(testes_h2)
+
+# %%
+# 3 - Gráfico
+fig, eixo = plt.subplots(figsize=(8, 4.5))
+dados_grafico = h2[h2['recorte'] == 'Global'].copy()
+dados_grafico['ano'] = dados_grafico['ano'].astype(str)
+sns.pointplot(data=dados_grafico, x='faixa_experiencia', y='percentual', hue='ano', order=ORDEM_EXPERIENCIA, ax=eixo, markers='o')
+eixo.set_title('H2 – % que confia na IA por anos programando')
+eixo.set_xlabel('Anos programando')
+eixo.set_ylabel('% que confia (muito ou um pouco)')
+eixo.legend(title='Ano')
+salvar_grafico(fig, 'h2_confianca_por_experiencia')
+plt.show()
+
+# %% [markdown]
+# **Leitura.** A confiança na IA cai conforme a experiência aumenta, nos três anos. Em 2025, 48,2% de quem programa há até 4 anos confia na IA, contra 27,9% de quem programa há 20 anos ou mais: 20,3 p.p. de diferença. Em 2023 e 2024 a diferença é de 17,7 e 13,1 p.p. A força da relação é fraca nos três anos (Spearman de −0,12 a −0,14; o sinal negativo indica que, quanto mais anos, menos confiança).
+#
+# Dentro de cada faixa, a confiança também cai de 2024 para 2025: de 51,8% para 48,2% entre os iniciantes e de 38,7% para 27,9% entre os mais experientes. Isso indica que a queda da H4 não vem só de a amostra de 2025 ser mais experiente (etapa d): ela acontece em todas as faixas, e é maior entre os mais experientes. No Brasil o padrão é mais fraco e irregular (ver H5).
+#
+# **Veredito: sustentada.** Quem tem mais experiência confia menos na precisão da IA, e a diferença aumentou em 2025.
+
+# %% [markdown]
+# ## H3: quem está aprendendo × profissionais
+#
+# **Hipótese.** Quem está aprendendo a programar percebe a IA como ameaça à carreira com mais frequência do que os profissionais.
+#
+# **Como testamos.** A pergunta sobre ameaça (`AIThreat`: "Você acredita que a IA é uma ameaça ao seu emprego atual?") existe em 2024 e 2025. Comparamos quem marcou "I am learning to code" com quem marcou "I am a developer by profession" em `CoderProfile`; os outros perfis ficam de fora. A medida principal é o percentual que respondeu "Yes". Quem respondeu "I'm not sure" aparece à parte, porque a dúvida também diz algo sobre a percepção da carreira.
+
+# %%
+# 1 - Percentual que vê ameaça e que não tem certeza, por perfil e ano
+partes = []
+for coluna, rotulo in {'ameaca_ia': 'Vê ameaça', 'ameaca_incerto': 'Não tem certeza'}.items():
+    parte = calcular_percentual(df_recortes, ['ano', 'recorte', 'perfil'], coluna, mostrar_sql=(coluna == 'ameaca_ia'))
+    partes.append(parte.assign(indicador=rotulo))
+h3 = pd.concat(partes, ignore_index=True)[['ano', 'recorte', 'perfil', 'indicador', 'percentual', 'n_grupo', 'amostra_pequena']]
+exportar_tabela(h3, 'h3_ameaca_por_perfil')
+display(h3.pivot_table(index=['recorte', 'indicador', 'perfil'], columns='ano', values='percentual'))
+
+# %%
+# 2 - Diferença e força da relação, por ano (Global)
+testes_h3 = []
+for ano in [2024, 2025]:
+    linha = h3[(h3['recorte'] == 'Global') & (h3['ano'] == ano) & (h3['indicador'] == 'Vê ameaça')].set_index('perfil')
+    teste = descrever_associacao(df_h[df_h['ano'] == ano], 'perfil', 'AIThreat')
+    testes_h3.append({'ano': ano, 'Aprendendo': linha.loc['Aprendendo', 'percentual'],
+                      'Profissional': linha.loc['Profissional', 'percentual'],
+                      'diferenca_pp': round(linha.loc['Aprendendo', 'percentual'] - linha.loc['Profissional', 'percentual'], 1),
+                      'v_cramer': round(teste['v_cramer'], 3), 'p_valor': teste['p_valor'], 'n': teste['n'], 'forca': teste['forca']})
+testes_h3 = pd.DataFrame(testes_h3)
+display(testes_h3)
+
+# %%
+# 3 - Gráfico
+fig, eixo = plt.subplots(figsize=(8, 4.5))
+dados_grafico = h3[h3['recorte'] == 'Global'].copy()
+dados_grafico['grupo'] = dados_grafico['perfil'] + ' ' + dados_grafico['ano'].astype(str)
+sns.barplot(data=dados_grafico, x='indicador', y='percentual', hue='grupo', ax=eixo,
+            hue_order=['Aprendendo 2024', 'Profissional 2024', 'Aprendendo 2025', 'Profissional 2025'],
+            palette=['#DD8452', '#4C72B0', '#C44E52', '#55A868'])
+rotular_barras(eixo)
+eixo.set_title('H3 – Percepção da IA como ameaça ao emprego, por perfil')
+eixo.set_xlabel('')
+eixo.set_ylabel('% do grupo')
+eixo.legend(title='', bbox_to_anchor=(1.01, 1), loc='upper left')
+salvar_grafico(fig, 'h3_ameaca_por_perfil')
+plt.show()
+
+# %% [markdown]
+# **Leitura.** Quem está aprendendo vê a IA como ameaça ao emprego com mais frequência: 17,2% contra 11,6% dos profissionais em 2024 (5,6 p.p.) e 22,2% contra 14,8% em 2025 (7,4 p.p.). A dúvida também é maior entre quem aprende: cerca de 30% não tem certeza, contra 19% a 21% dos profissionais. A diferença é de verdade (valor-p muito abaixo de 0,05), mas a força da relação é desprezível (V de Cramér de 0,09 em 2024 e 0,08 em 2025), perto do limite de 0,1. A percepção de ameaça subiu nos dois grupos de 2024 para 2025.
+#
+# No Brasil, os grupos de quem está aprendendo são pequenos (44 pessoas em 2024 e 37 em 2025). Com esse tamanho, uma única pessoa muda o percentual em 2 a 3 p.p., e esses números não são interpretados.
+#
+# **Veredito: parcialmente sustentada.** A direção bate com a hipótese, mas saber se a pessoa está aprendendo ajuda pouco a prever se ela vê ameaça.
+
+# %% [markdown]
+# ## H4: o uso subiu e a confiança caiu de 2023 a 2025?
+#
+# **Hipótese.** De 2023 a 2025, o uso de IA cresceu enquanto a confiança nela diminuiu.
+#
+# **Como testamos.** Três indicadores por ano, sempre sobre quem respondeu:
+#
+# - **Usa IA:** `AISelect` harmonizado (etapa b): todo "Yes..." conta como uso, inclusive as três frequências de 2025;
+# - **Confia na IA:** confia "muito" ou "um pouco" (`AITrust`);
+# - **Sentimento favorável:** "favorável" ou "muito favorável" (`AISentiment`).
+#
+# Com só três pontos no tempo não há teste estatístico de tendência: descrevemos a direção e o tamanho da mudança em p.p. Lembrando o alerta da etapa c: em 2025, 31,5% não responderam `AISelect`.
+
+# %%
+# 1 - Os três indicadores por ano
+indicadores_h4 = {'usa_ia': 'Usa IA', 'confia_ia': 'Confia na IA', 'sentimento_favoravel': 'Sentimento favorável'}
+partes = []
+for coluna, rotulo in indicadores_h4.items():
+    parte = calcular_percentual(df_recortes, ['ano', 'recorte'], coluna, mostrar_sql=(coluna == 'usa_ia'))
+    partes.append(parte.assign(indicador=rotulo))
+h4 = pd.concat(partes, ignore_index=True)[['ano', 'recorte', 'indicador', 'percentual', 'n_grupo', 'amostra_pequena']]
+exportar_tabela(h4, 'h4_uso_confianca_por_ano')
+display(h4.pivot_table(index=['recorte', 'indicador'], columns='ano', values='percentual'))
+
+# %%
+# 2 - Variação em p.p. entre os anos (Global)
+variacao_h4 = h4[h4['recorte'] == 'Global'].pivot(index='indicador', columns='ano', values='percentual')
+variacao_h4['2023→2024 (p.p.)'] = (variacao_h4[2024] - variacao_h4[2023]).round(1)
+variacao_h4['2024→2025 (p.p.)'] = (variacao_h4[2025] - variacao_h4[2024]).round(1)
+variacao_h4['2023→2025 (p.p.)'] = (variacao_h4[2025] - variacao_h4[2023]).round(1)
+display(variacao_h4)
+
+# %%
+# 3 - Gráfico
+fig, eixos = plt.subplots(1, 2, figsize=(12, 4.5), sharey=True)
+for eixo, recorte in zip(eixos, ['Global', 'Brasil']):
+    dados_grafico = h4[h4['recorte'] == recorte]
+    sns.lineplot(data=dados_grafico, x='ano', y='percentual', hue='indicador', marker='o', ax=eixo,
+                 hue_order=list(indicadores_h4.values()))
+    for _, linha in dados_grafico.iterrows():
+        deslocamento = -13 if linha['indicador'] == 'Confia na IA' else 7
+        eixo.annotate(f'{linha["percentual"]:.1f}', (linha['ano'], linha['percentual']), textcoords='offset points',
+                      xytext=(0, deslocamento), ha='center', fontsize=8)
+    eixo.set_xticks([2023, 2024, 2025])
+    eixo.set_title(f'{recorte}')
+    eixo.set_xlabel('Ano da pesquisa')
+    eixo.set_ylabel('% de quem respondeu')
+    eixo.get_legend().remove()
+fig.legend(*eixos[0].get_legend_handles_labels(), loc='lower center', ncol=3, bbox_to_anchor=(0.5, -0.12))
+fig.suptitle('H4 – Uso, confiança e sentimento em relação à IA, 2023 a 2025')
+salvar_grafico(fig, 'h4_uso_confianca_por_ano')
+plt.show()
+
+# %% [markdown]
+# **Leitura.** O uso sobe nos dois anos: de 44,4% em 2023 para 61,8% em 2024 e 78,5% em 2025, um aumento de 34,1 p.p. A confiança fica estável de 2023 para 2024 (42,2% e 43,0%) e cai 10,2 p.p. em 2025, para 32,8%. O sentimento favorável cai nos dois anos, de 76,3% para 59,7% (−16,6 p.p.).
+#
+# Duas ressalvas. Primeiro, em 2025, 31,5% não responderam se usam IA, então parte do aumento pode vir de quem ficou na amostra. Segundo, a amostra de 2025 é mais experiente, mas a H2 mostrou que a confiança cai dentro de todas as faixas de experiência, então a queda não é só mudança de perfil.
+#
+# O Brasil segue a mesma direção, com níveis mais altos: o uso vai de 48,2% para 85,9%, a confiança de 45,2% para 39,2% e o sentimento favorável de 82,0% para 71,2%.
+#
+# **Veredito: sustentada.** O uso cresce enquanto a confiança e o sentimento caem, com a queda concentrada em 2025.
+
+# %% [markdown]
+# ## Contexto brasileiro: Google Trends
+#
+# O Google Trends mostra o interesse de busca por "ChatGPT" no Brasil numa escala de 0 a 100, em que 100 é a semana de maior procura no período. Ele entra como **contexto**, e não como prova: busca não é uso, e os valores são relativos, não contagens (limitação f da dissertação). A última semana do arquivo (13/12/2026) estava em andamento na exportação e fica fora das médias.
+
+# %%
+# 1 - Série semanal
+trends_semanal = df_gt[['semana', 'interesse_busca', 'semana_incompleta']]
+exportar_tabela(trends_semanal, 'trends_semanal')
+pico = df_gt.loc[df_gt['interesse_busca'].idxmax()]
+print('Pico:', pico['semana'].date(), '| interesse:', pico['interesse_busca'])
+
+fig, eixo = plt.subplots(figsize=(11, 4))
+completas = df_gt[~df_gt['semana_incompleta']]
+eixo.plot(completas['semana'], completas['interesse_busca'], color='#4C72B0')
+ultima = df_gt[df_gt['semana_incompleta']]
+eixo.scatter(ultima['semana'], ultima['interesse_busca'], color='#C44E52', zorder=3, label='Semana incompleta')
+eixo.axvspan(pd.Timestamp('2023-01-01'), pd.Timestamp('2025-12-31'), color='grey', alpha=0.12, label='Período do Stack Overflow (2023 a 2025)')
+eixo.set_title('Interesse de busca por "ChatGPT" no Brasil (semanal, 0 a 100)')
+eixo.set_xlabel('')
+eixo.set_ylabel('Interesse relativo')
+eixo.legend(loc='upper left')
+salvar_grafico(fig, 'trends_semanal')
+plt.show()
+
+# %%
+# 2 - Média anual do interesse e uso de IA declarado pelos brasileiros
+trends_anual = resumir_trends_anual(df_gt)
+exportar_tabela(trends_anual, 'trends_anual')
+uso_brasil = h4[(h4['recorte'] == 'Brasil') & (h4['indicador'] == 'Usa IA')][['ano', 'percentual', 'n_grupo']]
+uso_brasil.columns = ['ano', 'pct_usa_ia_brasil', 'n_brasil']
+display(trends_anual.merge(uso_brasil, on='ano', how='left'))
+
+# %% [markdown]
+# **Leitura.** O interesse por "ChatGPT" no Brasil sai de quase zero em 2022 e cresce em ondas, com pico na semana de 30/03/2025. A média anual passa de 10,9 em 2023 para 20,6 em 2024 e 67,1 em 2025, e se mantém alta em 2026 (64,9). O uso de IA declarado pelos desenvolvedores brasileiros no Stack Overflow sobe na mesma direção: 48,2%, 66,0% e 85,9%.
+#
+# As duas séries crescem juntas, mas isso é só contexto. Com três pontos não dá para medir correlação, e busca não é uso: o Trends mostra o interesse da população em geral, e o Stack Overflow mostra o uso declarado por quem programa. A linha de 2021 tem uma única semana (26/12/2021).
+
+# %%
+# 3 - Interesse por estado (01/01/2022 a 13/12/2026; não pode ser recortado para 2023-2025)
+codigos_uf = {
+    'Acre': 'BR-AC', 'Alagoas': 'BR-AL', 'Amapá': 'BR-AP', 'Amazonas': 'BR-AM', 'Bahia': 'BR-BA', 'Ceará': 'BR-CE',
+    'Distrito Federal': 'BR-DF', 'Espírito Santo': 'BR-ES', 'Goiás': 'BR-GO', 'Maranhão': 'BR-MA', 'Mato Grosso': 'BR-MT',
+    'Mato Grosso do Sul': 'BR-MS', 'Minas Gerais': 'BR-MG', 'Pará': 'BR-PA', 'Paraíba': 'BR-PB', 'Paraná': 'BR-PR',
+    'Pernambuco': 'BR-PE', 'Piauí': 'BR-PI', 'Rio de Janeiro': 'BR-RJ', 'Rio Grande do Norte': 'BR-RN',
+    'Rio Grande do Sul': 'BR-RS', 'Rondônia': 'BR-RO', 'Roraima': 'BR-RR', 'Santa Catarina': 'BR-SC',
+    'São Paulo': 'BR-SP', 'Sergipe': 'BR-SE', 'Tocantins': 'BR-TO',
+}
+trends_estados = df_gt_estados.assign(codigo_iso=df_gt_estados['estado'].map(codigos_uf))[['estado', 'codigo_iso', 'interesse_busca']]
+assert trends_estados['codigo_iso'].notna().all(), 'Há estado sem código ISO.'
+exportar_tabela(trends_estados, 'trends_estados')
+
+fig, eixo = plt.subplots(figsize=(7, 8))
+ordenado = trends_estados.sort_values('interesse_busca')
+eixo.barh(ordenado['estado'], ordenado['interesse_busca'], color='#4C72B0')
+eixo.bar_label(eixo.containers[0], fontsize=8, padding=2)
+eixo.set_title('Interesse de busca por "ChatGPT" por estado\n(2022 a 2026, 100 = estado com maior interesse)')
+eixo.set_xlabel('Interesse relativo')
+salvar_grafico(fig, 'trends_estados')
+plt.show()
+
+# %% [markdown]
+# **Leitura.** O interesse é maior em Tocantins (100), Acre (96) e Mato Grosso (95), e menor no Rio de Janeiro (63), no Pará (67) e em Minas Gerais (69). O Trends mede a proporção das buscas de cada estado, e não o total, por isso estados menores podem aparecer no topo. O período vai de 2022 a 2026 e não pode ser recortado para 2023-2025. A coluna `codigo_iso` (por exemplo, `BR-TO`) permite que o mapa do Looker Studio reconheça cada estado.

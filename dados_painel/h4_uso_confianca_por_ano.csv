@@ -1,0 +1,19 @@
+ano,recorte,indicador,percentual,n_grupo,amostra_pequena
+2023,Brasil,Usa IA,48.2,2042,False
+2023,Global,Usa IA,44.4,87973,False
+2024,Brasil,Usa IA,66.0,1367,False
+2024,Global,Usa IA,61.8,60907,False
+2025,Brasil,Usa IA,85.9,790,False
+2025,Global,Usa IA,78.5,33720,False
+2023,Brasil,Confia na IA,45.2,1591,False
+2023,Global,Confia na IA,42.2,61396,False
+2024,Brasil,Confia na IA,45.9,900,False
+2024,Global,Confia na IA,43.0,37302,False
+2025,Brasil,Confia na IA,39.2,780,False
+2025,Global,Confia na IA,32.8,33297,False
+2023,Brasil,Sentimento favorável,82.0,1593,False
+2023,Global,Sentimento favorável,76.3,61501,False
+2024,Brasil,Sentimento favorável,80.1,1109,False
+2024,Global,Sentimento favorável,72.0,45873,False
+2025,Brasil,Sentimento favorável,71.2,779,False
+2025,Global,Sentimento favorável,59.7,33467,False
