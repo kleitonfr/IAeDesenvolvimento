@@ -7,7 +7,8 @@ Ausentes não são preenchidos,"Preencher inventaria opiniões, que são o que s
 "Anos programando acima da idade máxima da faixa etária viram NaN, antes do teto de 51",São respostas impossíveis; o teto antes da regra as esconderia,"97 respostas (25, 18 e 54 por ano), 0,05% das válidas, saem da H2 e da correlação",Etapa d (anos_codigo)
 JobSat convertida para número,"A H7 precisa de média, mediana e correlação; o guia mantinha como texto",Coluna satisfacao (0 a 10),Etapa b
 "AITrust e AISentiment em escala de 1 a 5, na ordem da pergunta","Permite a correlação de Spearman, que só usa a ordem",Colunas confianca_ia e sentimento_ia; os percentuais usam as categorias,Etapa b
-'Unsure' fica fora da escala de sentimento,"""Não tenho certeza"" é falta de opinião, não um ponto entre favorável e desfavorável",4.587 respostas fora da correlação; entram na base do sentimento favorável,Etapa b
+'Unsure' fica fora da escala de sentimento,"""Não tenho certeza"" é falta de opinião, não um ponto entre favorável e desfavorável",Essas respostas ficam fora da correlação; entram na base do sentimento favorável,Etapa b
+"Confiança, sentimento e ameaça medidos só entre quem usa IA","O público dessas perguntas mudou a cada ano (confiança: quem usa e quem planeja usar em 2023, só quem usa em 2024, todos em 2025); só quem usa IA respondeu nos três anos","Os anos ficam comparáveis; quem não usa IA (4,0% confiam em 2025) sai da base. Sem isso, a queda da confiança pareceria concentrada em 2025","Etapa c; H2, H3, H4, H5, H6 e correlação"
 Salário válido entre US$ 1.000 e o percentil 99 de cada ano,"Abaixo, valores que parecem mensais ou erro; acima, milhões que distorcem","Saem 1.137, 780 e 963 salários (2,4% a 4,0%)",Etapa d (salario_filtrado)
 Regra do IQR não usada no salário,"Cortaria salários reais acima de cerca de US$ 220 mil, comuns nos Estados Unidos",Nenhum,Etapa d
 AnnualCompensation não usada,Está em moeda local e não é comparável entre países,Só ConvertedCompYearly entra,Etapa d
@@ -21,6 +22,8 @@ Perfis da H3: aprendendo × profissional,São os dois perfis que a hipótese com
 Grupos com menos de 30 pessoas marcados como amostra pequena,"Com poucos casos, uma pessoa muda muito o percentual",Coluna amostra_pequena; não são interpretados,Todas as tabelas
 Leitura principal em p.p.; força da relação (V de Cramér e Spearman) como apoio,Com amostras grandes quase tudo passa no teste; a força diz se a diferença importa,"Régua de Cohen (1988): desprezível, fraca, moderada, forte",Todas as hipóteses
 "Critério de veredito por direção e força (0,1)",Torna o veredito explícito e igual para todas as hipóteses,H4 olha só a direção; H5 a maioria das comparações; H6 exige diferença em todos os anos,Resumo dos achados
+H5 conta só as comparações de H1 a H4,Na H6 e na H7 a diferença global é quase zero: não há direção para o Brasil seguir,"H6 e H7 aparecem na tabela do Brasil, mas não entram no veredito",H5
+Força da relação guardada sem arredondar,Arredondar duas vezes (3 casas e depois 2) pode mudar o último dígito,O texto e o resumo mostram o mesmo valor,"H1, H2, H3 e H6"
 Conferências extras em H1 (experiência e perfil) e H6 (países),Testar a explicação alternativa mais óbvia de cada resultado,Sustentam as leituras; não geram tabela nova no painel,H1 e H6
 Última semana do Trends fora das médias,Estava em andamento na exportação (13/12/2026),Média anual com semanas completas,Google Trends
 Termos relacionados do Trends fora,O arquivo não foi limpo e quase não tem conteúdo,Nenhum,Google Trends

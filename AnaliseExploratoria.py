@@ -169,9 +169,8 @@ for coluna in ['CoderProfile', 'AISelect', 'AITrust', 'AISentiment', 'AIThreat']
 # **Leitura.** O perfil da amostra é estável: cerca de 76% são desenvolvedores de profissão nos três anos, e quem está aprendendo a programar fica entre 5% e 6%. Já as perguntas sobre IA mudam bastante:
 #
 # - **o uso cresce:** 44,4% usavam IA em 2023 e 61,8% em 2024. Em 2025 a pergunta mudou de formato e passou a medir a frequência de uso, mas a soma das três frequências chega a 78,5%, e 47,1% usam IA todos os dias;
-# - **a confiança cai em 2025:** quem confia "muito" ou "um pouco" na precisão da IA passa de 42,2% e 43,0% para 32,8%, e quem desconfia muito sobe de 5,5% para 19,6%;
-# - **o sentimento favorável também cai:** de 76,3% em 2023 para 59,7% em 2025, enquanto o desfavorável sobe de 3,2% para 20,4%;
-# - **a percepção de ameaça ao emprego sobe:** de 12,1% em 2024 para 15,0% em 2025.
+# - **confiança e sentimento parecem cair muito em 2025:** quem confia "muito" ou "um pouco" na precisão da IA passa de 42,2% e 43,0% para 32,8%, e o sentimento favorável de 76,3% para 59,7%. Esses números, porém, misturam públicos diferentes: em 2025 as duas perguntas passaram a ser feitas também a quem não usa IA (etapa c). Entre quem usa IA, a queda é menor e acontece nos dois anos: a confiança vai de 48,2% para 43,0% e 39,3%, e o sentimento favorável de 84,8% para 76,8% e 72,6% (H4);
+# - **a percepção de ameaça ao emprego sobe:** de 12,1% em 2024 para 15,0% em 2025 (entre quem usa IA, de 12,1% para 15,2%).
 #
 # Esses números são o ponto de partida das hipóteses, testadas adiante com os grupos de cada uma.
 
@@ -280,6 +279,35 @@ plt.show()
 # **Regra adotada para os ausentes.** Os ausentes não são preenchidos. Todo percentual usa como base quem respondeu a pergunta: `'Não informado'` sai da base, e o `n` de cada grupo aparece ao lado. Preencher (com a resposta mais comum, por exemplo) inventaria opiniões, que são justamente o que se quer medir.
 
 # %% [markdown]
+# ### Quem recebeu as perguntas sobre IA
+#
+# Na base limpa, quem não recebeu uma pergunta também aparece como `'Não informado'`. Nas perguntas sobre IA, isso esconde uma mudança no público de cada ano. A tabela mostra, para cada resposta de `AISelect`, a parte que respondeu as perguntas de confiança, sentimento e ameaça.
+
+# %%
+# 1 - Parte de cada grupo de uso que respondeu as perguntas sobre IA, por ano (%)
+grupo_uso = df_h['AISelect'].where(~df_h['AISelect'].str.startswith('Yes'), 'Yes (usa IA)')
+perguntas_ia = {}
+for coluna in ['AITrust', 'AISentiment', 'AIThreat']:
+    respondeu = df_h[coluna].notna() & (df_h[coluna] != NAO_INFORMADO)
+    perguntas_ia[coluna] = respondeu.groupby([df_h['ano'], grupo_uso]).mean().mul(100).round(1)
+perguntas_ia = pd.DataFrame(perguntas_ia).drop(index=NAO_INFORMADO, level=1)
+display(perguntas_ia)
+
+# 2 - Quanto confia quem não usa IA, no único ano em que essa pessoa foi perguntada
+nao_usa_2025 = df_h[(df_h['ano'] == 2025) & (df_h['AISelect'] == "No, and I don't plan to")]
+confia_nao_usa = marcar_categorias(nao_usa_2025['AITrust'], positivas=['Highly trust', 'Somewhat trust'])
+print(f'2025, quem não usa nem pretende usar: {100 * confia_nao_usa.mean():.1f}% confiam na IA (n = {int(confia_nao_usa.count())})')
+
+# %% [markdown]
+# **Leitura.** O público de cada pergunta mudou de um ano para outro:
+#
+# - **confiança (`AITrust`):** em 2023 responderam quem usa IA e quem planeja usar; em 2024, só quem usa; em 2025, todos, inclusive quem não usa nem pretende usar;
+# - **sentimento (`AISentiment`):** quem usa e quem planeja usar em 2023 e 2024; todos em 2025;
+# - **ameaça (`AIThreat`):** quem usa e quem planeja usar em 2024; todos em 2025.
+#
+# **Decisão.** O único grupo que respondeu as três perguntas em todos os anos é quem usa IA. Por isso, confiança, sentimento e ameaça são medidos sempre entre quem usa IA. Sem esse cuidado, a comparação entre os anos misturaria mudança de opinião com mudança de público: em 2025, só 4,0% de quem não usa nem pretende usar IA confiam nela, contra 39,3% de quem usa, e esse grupo só entrou na base em 2025. O guia de análise (alerta A5) tratava essas perguntas como comparáveis entre os anos porque as categorias são as mesmas; o público, porém, não é.
+
+# %% [markdown]
 # ## Etapa d: identificação e tratamento de valores atípicos
 #
 # Três colunas têm valores que precisam de critério antes de entrar nas contas: o salário anual em dólar (`ConvertedCompYearly`), o salário em moeda local (`AnnualCompensation`) e os anos programando (`anos_codigo`).
@@ -375,7 +403,7 @@ plt.show()
 # %% [markdown]
 # Depois da regra da idade, 178 respostas de 2025 com valores acima de 51 passam a valer 51, como a categoria "mais de 50" dos outros anos.
 #
-# O gráfico mostra outra mudança: **a amostra de 2025 é mais experiente.** A mediana de anos programando passa de 11 anos (2023 e 2024) para 14 anos em 2025, e quem programa há 20 anos ou mais passa de 26% para 34,5%. Como a experiência pode estar ligada à confiança na IA (H2), parte da queda de confiança em 2025 (H4) pode vir dessa mudança no perfil de quem respondeu. A H2 permite conferir isso, porque compara as faixas de experiência dentro de cada ano.
+# O gráfico mostra outra mudança: **a amostra de 2025 é mais experiente.** A mediana de anos programando passa de 11 anos (2023 e 2024) para 14 anos em 2025, e quem programa há 20 anos ou mais passa de 26% para 34,5%. Como a experiência pode estar ligada à confiança na IA (H2), parte da queda de confiança (H4) pode vir dessa mudança no perfil de quem respondeu. A H2 permite conferir isso, porque compara as faixas de experiência dentro de cada ano.
 
 # %%
 # 7 - WorkExp tem o mesmo formato novo em 2025, mas não é usada nas hipóteses
@@ -390,7 +418,7 @@ print("WorkExp com 'Não informado' por ano (%):",
 # %% [markdown]
 # ## Montagem das colunas das hipóteses
 #
-# Com os tipos ajustados e os valores atípicos tratados, criamos as colunas que as hipóteses usam. Quase todas são **indicadores**: valem 1 (sim), 0 (não) ou `NaN` (sem resposta). A média de um indicador é a proporção de "sim", e quem não respondeu fica fora da base sem esforço extra. As regras de cada coluna estão em `FuncoesAnalise.py`, com o motivo de cada uma no próprio código.
+# Com os tipos ajustados e os valores atípicos tratados, criamos as colunas que as hipóteses usam. Quase todas são **indicadores**: valem 1 (sim), 0 (não) ou `NaN` (sem resposta). A média de um indicador é a proporção de "sim", e quem não respondeu fica fora da base sem esforço extra. Confiança, sentimento e ameaça valem só para quem usa IA, pelo motivo visto na etapa c. As regras de cada coluna estão em `FuncoesAnalise.py`, com o motivo de cada uma no próprio código.
 
 # %%
 # 1 - Uso e intensidade de uso de IA
@@ -401,11 +429,16 @@ df_h['intensidade_uso'] = classificar_intensidade_uso(df_h['AISelect']).where(eh
 df_h['intensidade_num'] = df_h['intensidade_uso'].map(ESCALA_INTENSIDADE).astype(float)
 df_h['uso_diario'] = marcar_categorias(df_h['intensidade_uso'], positivas=['Diária'])
 
-# 2 - Confiança, sentimento e ameaça
-df_h['confia_ia'] = marcar_categorias(df_h['AITrust'], positivas=['Highly trust', 'Somewhat trust'])
-df_h['sentimento_favoravel'] = marcar_categorias(df_h['AISentiment'], positivas=['Favorable', 'Very favorable'])
-df_h['ameaca_ia'] = marcar_categorias(df_h['AIThreat'], positivas=['Yes'])
-df_h['ameaca_incerto'] = marcar_categorias(df_h['AIThreat'], positivas=["I'm not sure"])
+# 2 - Confiança, sentimento e ameaça, sempre entre quem usa IA
+# O público dessas perguntas mudou a cada ano (etapa c); só quem usa IA respondeu nos três anos
+quem_usa = df_h['usa_ia'] == 1
+df_h['confia_ia'] = marcar_categorias(df_h['AITrust'], positivas=['Highly trust', 'Somewhat trust']).where(quem_usa)
+df_h['sentimento_favoravel'] = marcar_categorias(df_h['AISentiment'], positivas=['Favorable', 'Very favorable']).where(quem_usa)
+df_h['ameaca_ia'] = marcar_categorias(df_h['AIThreat'], positivas=['Yes']).where(quem_usa)
+df_h['ameaca_incerto'] = marcar_categorias(df_h['AIThreat'], positivas=["I'm not sure"]).where(quem_usa)
+df_h['ameaca_resposta'] = df_h['AIThreat'].where(quem_usa)
+df_h['confianca_ia'] = df_h['confianca_ia'].where(quem_usa)
+df_h['sentimento_ia'] = df_h['sentimento_ia'].where(quem_usa)
 
 # 3 - Faixas e perfis
 df_h['faixa_experiencia'] = classificar_faixa_experiencia(df_h['anos_codigo'])
@@ -467,7 +500,7 @@ print(df_recortes.groupby(['recorte', 'ano']).size())
 #
 # - **p.p. (pontos percentuais):** diferença entre dois percentuais. De 12% para 15% são 3 p.p.
 # - **n:** número de pessoas que entraram na conta de um grupo. Grupos com menos de 30 pessoas são marcados como amostra pequena e não são interpretados.
-# - **base:** quem entra no cálculo do percentual. Aqui, sempre quem respondeu a pergunta.
+# - **base:** quem entra no cálculo do percentual. Aqui, sempre quem respondeu a pergunta; em confiança, sentimento e ameaça, só quem usa IA (etapa c).
 # - **valor-p:** chance de a diferença observada ser só sorte.
 # - **quartil:** cada um dos quatro grupos de mesmo tamanho em que se divide uma lista ordenada (Q1 = os 25% mais baixos).
 # - **mediana:** o valor do meio de uma lista ordenada. Ao contrário da média, não é puxada por poucos valores extremos.
@@ -535,10 +568,10 @@ df_2025 = df_h[df_h['ano'] == 2025]
 h1_global = h1[(h1['recorte'] == 'Global')].pivot(index='indicador', columns='forma_uso', values='percentual')
 h1_global['diferenca_pp'] = (h1_global['Aprende com IA'] - h1_global['Só gera código']).round(1)
 coluna_de = {rotulo: coluna for coluna, rotulo in frustracoes.items()}
-h1_global['v_cramer'] = [round(descrever_associacao(df_2025, 'forma_uso', coluna_de[indicador])['v_cramer'], 3)
+h1_global['v_cramer'] = [descrever_associacao(df_2025, 'forma_uso', coluna_de[indicador])['v_cramer']
                          for indicador in h1_global.index]
 h1_global['forca'] = h1_global['v_cramer'].map(classificar_forca)
-display(h1_global)
+display(h1_global.round(3))
 teste_h1 = descrever_associacao(df_2025, 'forma_uso', 'perdeu_confianca')
 print(teste_h1)
 
@@ -571,16 +604,16 @@ plt.show()
 # %% [markdown]
 # **Leitura.** O resultado vai na direção **contrária** à hipótese. Em 2025, 25,6% de quem usa IA também para aprender diz ter ficado menos confiante na própria capacidade de resolver problemas, contra 19,7% de quem só gera código: 5,9 p.p. a mais, e não a menos. A diferença é de verdade (valor-p muito abaixo de 0,05, com 18.488 pessoas), mas a força da relação é desprezível (V de Cramér de 0,05): saber a forma de uso quase não ajuda a prever quem perde confiança. Nas outras três frustrações, os dois grupos ficam praticamente iguais (diferenças de 0,2 a 0,8 p.p.).
 #
-# **O que pesa mais é a experiência.** A perda de confiança cai de cerca de 42% entre quem programa há até 4 anos para 10% a 14% entre quem programa há 20 anos ou mais. Dentro das faixas de 5 anos ou mais, quem aprende com IA continua relatando 4 a 6 p.p. mais perda de confiança, então a diferença não vem só de esse grupo ser menos experiente (mediana de 13 anos programando, contra 15). Uma leitura possível é que quem usa a IA para aprender está, por definição, em um terreno que ainda não domina, e por isso percebe melhor os próprios limites. Os dados não permitem separar causa e efeito.
+# **A diferença maior aparece na experiência.** A perda de confiança cai de cerca de 42% entre quem programa há até 4 anos para 10% a 14% entre quem programa há 20 anos ou mais. Dentro das faixas de 5 anos ou mais, quem aprende com IA continua relatando 4 a 6 p.p. mais perda de confiança, então a diferença não vem só de esse grupo ser menos experiente (mediana de 13 anos programando, contra 15). Uma leitura possível é que quem usa a IA para aprender está, por definição, em um terreno que ainda não domina, e por isso percebe melhor os próprios limites. Os dados não permitem separar causa e efeito.
 #
-# **Veredito: não sustentada.** A forma de uso não protege a confiança; a experiência, sim. Isso não contradiz o estudo de Shen e Tamkin (2026), que mediu aprendizado em um teste, e não a confiança declarada.
+# **Veredito: não sustentada.** Quem aprende com IA não relata menos perda de confiança, e a diferença ligada à experiência é bem maior que a ligada à forma de uso. Isso não contradiz o estudo de Shen e Tamkin (2026), que mediu aprendizado em um teste, e não a confiança declarada.
 
 # %% [markdown]
 # ## H2: anos de experiência × confiança na IA
 #
 # **Hipótese.** Quanto mais anos de experiência, menor a confiança na precisão das respostas da IA.
 #
-# **Como testamos.** A experiência vem de `anos_codigo` (anos programando, etapa b), em quatro faixas: 0-4, 5-9, 10-19 e 20 anos ou mais. A confiança é o percentual de quem confia "muito" ou "um pouco" (`AITrust`), sobre quem respondeu. A comparação é feita dentro de cada ano, o que também ajuda a separar o efeito da experiência da mudança de perfil da amostra de 2025 (etapa d). A força da relação vem do Spearman entre os anos programando e a escala de confiança de 1 a 5.
+# **Como testamos.** A experiência vem de `anos_codigo` (anos programando, etapa b), em quatro faixas: 0-4, 5-9, 10-19 e 20 anos ou mais. A confiança é o percentual de quem confia "muito" ou "um pouco" (`AITrust`), entre quem usa IA e respondeu (etapa c). A comparação é feita dentro de cada ano, o que também ajuda a separar o efeito da experiência da mudança de perfil da amostra de 2025 (etapa d). A força da relação vem do Spearman entre os anos programando e a escala de confiança de 1 a 5.
 
 # %%
 # 1 - Percentual que confia na IA por faixa de experiência e ano
@@ -597,9 +630,9 @@ for ano in [2023, 2024, 2025]:
     teste = descrever_spearman(df_h[df_h['ano'] == ano], 'anos_codigo', 'confianca_ia')
     testes_h2.append({'ano': ano, '0-4 anos': linha['0-4 anos'], '20+ anos': linha['20+ anos'],
                       'diferenca_pp': round(linha['20+ anos'] - linha['0-4 anos'], 1),
-                      'rho': round(teste['rho'], 3), 'n': teste['n'], 'forca': teste['forca']})
+                      'rho': teste['rho'], 'n': teste['n'], 'forca': teste['forca']})
 testes_h2 = pd.DataFrame(testes_h2)
-display(testes_h2)
+display(testes_h2.round(3))
 
 # %%
 # 3 - Gráfico
@@ -615,18 +648,18 @@ salvar_grafico(fig, 'h2_confianca_por_experiencia')
 plt.show()
 
 # %% [markdown]
-# **Leitura.** A confiança na IA cai conforme a experiência aumenta, nos três anos. Em 2025, 48,2% de quem programa há até 4 anos confia na IA, contra 27,9% de quem programa há 20 anos ou mais: 20,3 p.p. de diferença. Em 2023 e 2024 a diferença é de 17,7 e 13,1 p.p. A força da relação é fraca nos três anos (Spearman de −0,12 a −0,14; o sinal negativo indica que, quanto mais anos, menos confiança).
+# **Leitura.** Entre quem usa IA, a confiança cai conforme a experiência aumenta, nos três anos. Em 2025, 52,7% de quem programa há até 4 anos confia na IA, contra 35,5% de quem programa há 20 anos ou mais: 17,2 p.p. de diferença. Em 2023 e 2024 a diferença é de 14,8 e 13,1 p.p. A força da relação é fraca nos três anos (Spearman de −0,11 a −0,12; o sinal negativo indica que, quanto mais anos, menos confiança).
 #
-# Dentro de cada faixa, a confiança também cai de 2024 para 2025: de 51,8% para 48,2% entre os iniciantes e de 38,7% para 27,9% entre os mais experientes. Isso indica que a queda da H4 não vem só de a amostra de 2025 ser mais experiente (etapa d): ela acontece em todas as faixas, e é maior entre os mais experientes. No Brasil o padrão é mais fraco e irregular (ver H5).
+# De 2023 para 2025, a confiança cai dentro de todas as faixas: de 57,4% para 52,7% entre os iniciantes e de 42,6% para 35,5% entre os mais experientes. De 2024 para 2025, cai nas faixas de 5 anos ou mais e fica estável entre os iniciantes (51,8% e 52,7%). Isso indica que a queda da H4 não vem só de a amostra de 2025 ser mais experiente (etapa d). No Brasil o padrão é mais fraco e irregular (ver H5).
 #
-# **Veredito: sustentada.** Quem tem mais experiência confia menos na precisão da IA, e a diferença aumentou em 2025.
+# **Veredito: sustentada.** Entre quem usa IA, quem tem mais experiência confia menos na precisão da IA, com força fraca e parecida nos três anos.
 
 # %% [markdown]
 # ## H3: quem está aprendendo × profissionais
 #
 # **Hipótese.** Quem está aprendendo a programar percebe a IA como ameaça à carreira com mais frequência do que os profissionais.
 #
-# **Como testamos.** A pergunta sobre ameaça (`AIThreat`: "Você acredita que a IA é uma ameaça ao seu emprego atual?") existe em 2024 e 2025. Comparamos quem marcou "I am learning to code" com quem marcou "I am a developer by profession" em `CoderProfile`; os outros perfis ficam de fora. A medida principal é o percentual que respondeu "Yes". Quem respondeu "I'm not sure" aparece à parte, porque a dúvida também diz algo sobre a percepção da carreira.
+# **Como testamos.** A pergunta sobre ameaça (`AIThreat`: "Você acredita que a IA é uma ameaça ao seu emprego atual?") existe em 2024 e 2025. Entre quem usa IA (etapa c), comparamos quem marcou "I am learning to code" com quem marcou "I am a developer by profession" em `CoderProfile`; os outros perfis ficam de fora. A medida principal é o percentual que respondeu "Yes". Quem respondeu "I'm not sure" aparece à parte, porque a dúvida também diz algo sobre a percepção da carreira.
 
 # %%
 # 1 - Percentual que vê ameaça e que não tem certeza, por perfil e ano
@@ -643,13 +676,16 @@ display(h3.pivot_table(index=['recorte', 'indicador', 'perfil'], columns='ano', 
 testes_h3 = []
 for ano in [2024, 2025]:
     linha = h3[(h3['recorte'] == 'Global') & (h3['ano'] == ano) & (h3['indicador'] == 'Vê ameaça')].set_index('perfil')
-    teste = descrever_associacao(df_h[df_h['ano'] == ano], 'perfil', 'AIThreat')
+    teste = descrever_associacao(df_h[df_h['ano'] == ano], 'perfil', 'ameaca_resposta')
+    teste_sim = descrever_associacao(df_h[df_h['ano'] == ano], 'perfil', 'ameaca_ia')
     testes_h3.append({'ano': ano, 'Aprendendo': linha.loc['Aprendendo', 'percentual'],
                       'Profissional': linha.loc['Profissional', 'percentual'],
                       'diferenca_pp': round(linha.loc['Aprendendo', 'percentual'] - linha.loc['Profissional', 'percentual'], 1),
-                      'v_cramer': round(teste['v_cramer'], 3), 'p_valor': teste['p_valor'], 'n': teste['n'], 'forca': teste['forca']})
+                      'v_cramer': teste['v_cramer'], 'v_so_ameaca': teste_sim['v_cramer'],
+                      'p_valor': teste['p_valor'], 'n': teste['n'], 'forca': teste['forca']})
 testes_h3 = pd.DataFrame(testes_h3)
-display(testes_h3)
+# A força fica guardada sem arredondar; o arredondamento é só na hora de mostrar
+display(testes_h3.round(3))
 
 # %%
 # 3 - Gráfico
@@ -668,9 +704,9 @@ salvar_grafico(fig, 'h3_ameaca_por_perfil')
 plt.show()
 
 # %% [markdown]
-# **Leitura.** Quem está aprendendo vê a IA como ameaça ao emprego com mais frequência: 17,2% contra 11,6% dos profissionais em 2024 (5,6 p.p.) e 22,2% contra 14,8% em 2025 (7,4 p.p.). A dúvida também é maior entre quem aprende: cerca de 30% não tem certeza, contra 19% a 21% dos profissionais. A diferença é de verdade (valor-p muito abaixo de 0,05), mas a força da relação é desprezível (V de Cramér de 0,09 em 2024 e 0,08 em 2025), perto do limite de 0,1. A percepção de ameaça subiu nos dois grupos de 2024 para 2025.
+# **Leitura.** Entre quem usa IA, quem está aprendendo vê a IA como ameaça ao emprego com mais frequência: 16,8% contra 11,7% dos profissionais em 2024 (5,1 p.p.) e 21,0% contra 15,2% em 2025 (5,8 p.p.). A dúvida também é maior entre quem aprende: cerca de 30% não têm certeza, contra 19% a 22% dos profissionais. A diferença é de verdade (valor-p muito abaixo de 0,05), mas a força da relação é desprezível. Na resposta completa (sim, não e não tenho certeza), o V de Cramér é 0,09 em 2024 e 0,06 em 2025; olhando só o "sim", é 0,04 e 0,03. Parte da força vem, portanto, da dúvida maior de quem está aprendendo. A percepção de ameaça subiu nos dois grupos de 2024 para 2025.
 #
-# No Brasil, os grupos de quem está aprendendo são pequenos (44 pessoas em 2024 e 37 em 2025). Com esse tamanho, uma única pessoa muda o percentual em 2 a 3 p.p., e esses números não são interpretados.
+# No Brasil, os grupos de quem está aprendendo e usa IA são pequenos (27 pessoas em 2024 e 24 em 2025), abaixo do mínimo de 30, e esses números não são interpretados.
 #
 # **Veredito: parcialmente sustentada.** A direção bate com a hipótese, mas saber se a pessoa está aprendendo ajuda pouco a prever se ela vê ameaça.
 
@@ -679,7 +715,7 @@ plt.show()
 #
 # **Hipótese.** De 2023 a 2025, o uso de IA cresceu enquanto a confiança nela diminuiu.
 #
-# **Como testamos.** Três indicadores por ano, sempre sobre quem respondeu:
+# **Como testamos.** Três indicadores por ano, sempre sobre quem respondeu. Confiança e sentimento são medidos só entre quem usa IA, o único grupo que recebeu essas perguntas nos três anos (etapa c):
 #
 # - **Usa IA:** `AISelect` harmonizado (etapa b): todo "Yes..." conta como uso, inclusive as três frequências de 2025;
 # - **Confia na IA:** confia "muito" ou "um pouco" (`AITrust`);
@@ -713,8 +749,17 @@ for eixo, recorte in zip(eixos, ['Global', 'Brasil']):
     dados_grafico = h4[h4['recorte'] == recorte]
     sns.lineplot(data=dados_grafico, x='ano', y='percentual', hue='indicador', marker='o', ax=eixo,
                  hue_order=list(indicadores_h4.values()))
+    # Em cada ano, a confiança leva o rótulo abaixo do ponto se estiver abaixo do uso, e acima se estiver acima
+    uso_por_ano = dados_grafico[dados_grafico['indicador'] == 'Usa IA'].set_index('ano')['percentual']
     for _, linha in dados_grafico.iterrows():
-        deslocamento = -13 if linha['indicador'] == 'Confia na IA' else 7
+        acima_do_uso = linha['percentual'] > uso_por_ano[linha['ano']]
+        if linha['indicador'] == 'Confia na IA':
+            deslocamento = 7 if acima_do_uso else -13
+        elif linha['indicador'] == 'Usa IA':
+            confia = dados_grafico[(dados_grafico['indicador'] == 'Confia na IA') & (dados_grafico['ano'] == linha['ano'])]['percentual'].iloc[0]
+            deslocamento = -13 if confia > linha['percentual'] else 7
+        else:
+            deslocamento = 7
         eixo.annotate(f'{linha["percentual"]:.1f}', (linha['ano'], linha['percentual']), textcoords='offset points',
                       xytext=(0, deslocamento), ha='center', fontsize=8)
     eixo.set_xticks([2023, 2024, 2025])
@@ -723,18 +768,19 @@ for eixo, recorte in zip(eixos, ['Global', 'Brasil']):
     eixo.set_ylabel('% de quem respondeu')
     eixo.get_legend().remove()
 fig.legend(*eixos[0].get_legend_handles_labels(), loc='lower center', ncol=3, bbox_to_anchor=(0.5, -0.12))
+fig.text(0.5, -0.17, 'Confiança e sentimento: só quem usa IA.', ha='center', fontsize=9)
 fig.suptitle('H4 – Uso, confiança e sentimento em relação à IA, 2023 a 2025')
 salvar_grafico(fig, 'h4_uso_confianca_por_ano')
 plt.show()
 
 # %% [markdown]
-# **Leitura.** O uso sobe nos dois anos: de 44,4% em 2023 para 61,8% em 2024 e 78,5% em 2025, um aumento de 34,1 p.p. A confiança fica estável de 2023 para 2024 (42,2% e 43,0%) e cai 10,2 p.p. em 2025, para 32,8%. O sentimento favorável cai nos dois anos, de 76,3% para 59,7% (−16,6 p.p.).
+# **Leitura.** O uso sobe nos dois anos: de 44,4% em 2023 para 61,8% em 2024 e 78,5% em 2025, um aumento de 34,1 p.p. Entre quem usa IA, a confiança também cai nos dois anos: de 48,2% para 43,0% e 39,3%, uma queda de 8,9 p.p. O sentimento favorável cai de 84,8% para 76,8% e 72,6% (−12,2 p.p.).
 #
-# Duas ressalvas. Primeiro, em 2025, 31,5% não responderam se usam IA, então parte do aumento pode vir de quem ficou na amostra. Segundo, a amostra de 2025 é mais experiente, mas a H2 mostrou que a confiança cai dentro de todas as faixas de experiência, então a queda não é só mudança de perfil.
+# Três ressalvas. Primeiro, sem limitar a base a quem usa IA, a queda pareceria concentrada em 2025 (de 43,0% para 32,8%), porque nesse ano quem não usa IA passou a responder a pergunta de confiança (etapa c). Segundo, em 2025, 31,5% não responderam se usam IA, então parte do aumento do uso pode vir de quem ficou na amostra. Terceiro, a amostra de 2025 é mais experiente, mas a H2 mostrou que, de 2023 para 2025, a confiança cai dentro de todas as faixas de experiência, então a queda não é só mudança de perfil.
 #
-# O Brasil segue a mesma direção, com níveis mais altos: o uso vai de 48,2% para 85,9%, a confiança de 45,2% para 39,2% e o sentimento favorável de 82,0% para 71,2%.
+# O Brasil segue a mesma direção, com níveis mais altos: o uso vai de 48,2% para 85,9%, a confiança de 50,6% para 42,7% e o sentimento favorável de 91,0% para 78,6%.
 #
-# **Veredito: sustentada.** O uso cresce enquanto a confiança e o sentimento caem, com a queda concentrada em 2025.
+# **Veredito: sustentada.** O uso cresce enquanto a confiança e o sentimento de quem usa caem, em ritmo parecido nos dois anos.
 
 # %% [markdown]
 # ## Contexto brasileiro: Google Trends
@@ -805,7 +851,7 @@ plt.show()
 #
 # **Hipótese.** A confiança na IA e a percepção de ameaça à carreira variam conforme o salário.
 #
-# **Como testamos.** O salário em dólar mistura o efeito do salário com o do país: um desenvolvedor nos Estados Unidos ganha mais que um no Brasil com o mesmo perfil. Por isso a faixa salarial é o **quartil dentro do próprio país e ano**: Q1 são os 25% que ganham menos no seu país, e Q4 os 25% que ganham mais. Entram só os salários válidos da etapa d e os países com pelo menos 100 salários no ano. A confiança existe nos três anos; a ameaça, só em 2024 e 2025.
+# **Como testamos.** O salário em dólar mistura o efeito do salário com o do país: um desenvolvedor nos Estados Unidos ganha mais que um no Brasil com o mesmo perfil. Por isso a faixa salarial é o **quartil dentro do próprio país e ano**: Q1 são os 25% que ganham menos no seu país, e Q4 os 25% que ganham mais. Entram só os salários válidos da etapa d e os países com pelo menos 100 salários no ano. Confiança e ameaça são medidas entre quem usa IA (etapa c). A confiança existe nos três anos; a ameaça, só em 2024 e 2025.
 
 # %%
 # 1 - Percentual que confia e que vê ameaça, por quartil de salário e ano
@@ -826,9 +872,9 @@ for (indicador, coluna), anos in {('Confia na IA', 'confia_ia'): [2023, 2024, 20
         teste = descrever_associacao(df_h[df_h['ano'] == ano], 'faixa_salarial', coluna)
         testes_h6.append({'indicador': indicador, 'ano': ano, 'Q1': linha.loc['Q1', 'percentual'], 'Q4': linha.loc['Q4', 'percentual'],
                           'diferenca_pp': round(linha.loc['Q4', 'percentual'] - linha.loc['Q1', 'percentual'], 1),
-                          'v_cramer': round(teste['v_cramer'], 3), 'p_valor': teste['p_valor'], 'n': teste['n'], 'forca': teste['forca']})
+                          'v_cramer': teste['v_cramer'], 'p_valor': teste['p_valor'], 'n': teste['n'], 'forca': teste['forca']})
 testes_h6 = pd.DataFrame(testes_h6)
-display(testes_h6)
+display(testes_h6.round(3))
 
 # %%
 # 3 - Gráfico
@@ -858,11 +904,11 @@ teste_paises = descrever_spearman(por_pais, 'salario_mediano', 'pct_confia')
 print(f'Spearman entre os países (salário mediano × % que confia): {teste_paises["rho"]:.2f} | países: {teste_paises["n"]}')
 
 # %% [markdown]
-# **Leitura.** O salário, comparado dentro de cada país, quase não muda a confiança nem a percepção de ameaça. Na confiança, a diferença entre os 25% que ganham mais (Q4) e os 25% que ganham menos (Q1) é de −4,5 p.p. em 2023, −3,3 p.p. em 2024 e +1,9 p.p. em 2025: pequena, e mudando de direção. Na percepção de ameaça, a diferença é de −1,6 e −0,6 p.p. Em 3 das 5 comparações o valor-p fica acima de 0,05, ou seja, a diferença pode ser só sorte, e em todas a força da relação é desprezível (V de Cramér abaixo de 0,04).
+# **Leitura.** O salário, comparado dentro de cada país, muda pouco a confiança e a percepção de ameaça. Na confiança, quem ganha mais (Q4) confia um pouco menos que quem ganha menos (Q1): −5,2 p.p. em 2023, −3,3 p.p. em 2024 e −0,1 p.p. em 2025, ou seja, a diferença some no último ano. Na percepção de ameaça, a diferença é de −1,9 e −0,4 p.p. Em 3 das 5 comparações o valor-p fica acima de 0,05, ou seja, a diferença pode ser só sorte, e em todas a força da relação é desprezível (V de Cramér de no máximo 0,04).
 #
-# **O efeito do país.** Na correlação direta, sem separar os países (etapa e), salário e confiança têm Spearman de −0,13 (fraca): quem ganha mais em dólar confia menos. Dentro de cada país, essa relação praticamente desaparece. A tabela acima mostra o motivo: entre os 20 países com mais respostas em 2025, os que pagam mais confiam menos na IA (Spearman de −0,64 entre os países). Nos Estados Unidos, com salário mediano de US$ 150 mil, 27,5% confiam; na Índia, com US$ 17 mil, 57,0%; no Brasil, com US$ 29 mil, 39,2%. A relação vem do país, e não do salário. Comparar cada pessoa só com o próprio país evitou uma conclusão errada.
+# **O papel do país.** Na correlação direta, sem separar os países (etapa e), salário e confiança têm Spearman de −0,13 (fraca): quem ganha mais em dólar confia menos. Dentro de cada país, essa relação fica bem menor. A tabela acima ajuda a entender: entre os 17 países com pelo menos 300 respostas de confiança em 2025, os que pagam mais tendem a confiar menos na IA (Spearman de −0,50 entre os países). Nos Estados Unidos, com salário mediano de US$ 150 mil, 35,6% confiam; na Índia, com US$ 17 mil, 60,4%; no Brasil, com US$ 29 mil, 42,7%. Isso sugere que a relação está mais ligada ao país do que ao salário, mas são só 17 países, que diferem em muitas outras coisas além do salário. Comparar cada pessoa com o próprio país evitou confundir os dois efeitos.
 #
-# **Veredito: não sustentada.** Como a H6 não diz a direção, a regra foi exigir uma diferença de verdade (valor-p abaixo de 0,05) em todos os anos e na mesma direção. Isso não acontece.
+# **Veredito: não sustentada.** Como a H6 não diz a direção, a regra foi exigir uma diferença de verdade (valor-p abaixo de 0,05) em todos os anos e na mesma direção. A direção se repete, mas a diferença some em 2025 e não passa no teste em 3 das 5 comparações.
 
 # %% [markdown]
 # ## H7: satisfação no trabalho × intensidade de uso
@@ -941,7 +987,7 @@ plt.show()
 #
 # **Hipótese.** Os respondentes brasileiros seguem o mesmo padrão observado na amostra global.
 #
-# **Como testamos.** Repetimos o indicador principal de cada hipótese para o Brasil e comparamos com o Global, lado a lado. A tabela traz a diferença em p.p. (Brasil menos Global) e o `n` do grupo brasileiro. Grupos com menos de 30 pessoas são marcados e não entram na leitura. Para o veredito, olhamos se a **direção** de cada comparação principal é a mesma no Brasil e no Global: por exemplo, se a confiança também cai com a experiência entre os brasileiros.
+# **Como testamos.** Repetimos o indicador principal de cada hipótese para o Brasil e comparamos com o Global, lado a lado. A tabela traz a diferença em p.p. (Brasil menos Global) e o `n` do grupo brasileiro. Grupos com menos de 30 pessoas são marcados e não entram na leitura. Para o veredito, olhamos se a **direção** de cada comparação principal é a mesma no Brasil e no Global: por exemplo, se a confiança também cai com a experiência entre os brasileiros. Só entram no veredito as hipóteses em que o Global mostrou uma diferença para o Brasil seguir (H1 a H4); na H6 e na H7 a diferença global é quase zero, e não há direção para seguir.
 
 # %%
 # 1 - Indicador principal de cada hipótese, Brasil e Global lado a lado
@@ -999,8 +1045,9 @@ direcoes.append(comparar_direcao('H7', 'Uso diário: satisfação baixa − alta
                                  'Baixa (0-5)', 'Alta (8-10)', 'faixa_satisfacao'))
 direcoes = pd.DataFrame(direcoes)
 display(direcoes)
-validas = direcoes[~direcoes['amostra_pequena']]
-print(f'Comparações com n suficiente no Brasil: {len(validas)} | mesma direção: {int(validas["mesma_direcao"].sum())}')
+# Só entram as hipóteses em que o Global mostrou uma diferença para o Brasil seguir (H1 a H4) e grupos com n suficiente
+validas = direcoes[direcoes['hipotese'].isin(['H1', 'H2', 'H3', 'H4']) & ~direcoes['amostra_pequena']]
+print(f'Comparações contadas (H1 a H4, n suficiente no Brasil): {len(validas)} | mesma direção: {int(validas["mesma_direcao"].sum())}')
 print(validas.groupby('hipotese')['mesma_direcao'].agg(['sum', 'count']))
 
 # %%
@@ -1020,15 +1067,15 @@ salvar_grafico(fig, 'h5_brasil_global')
 plt.show()
 
 # %% [markdown]
-# **Leitura.** O Brasil segue o padrão global em parte: das 14 comparações com `n` suficiente, 8 vão na mesma direção.
+# **Leitura.** O Brasil segue o padrão global em parte: das 6 comparações que entram no veredito (H1 a H4, com `n` suficiente), 4 vão na mesma direção.
 #
-# - **Segue:** o uso cresce e a confiança cai (H4). Quem aprende com IA também relata mais perda de confiança (H1), com a diferença ainda maior, de 15,1 p.p., mas com só 71 pessoas no grupo "só gera código".
-# - **Não segue:** a confiança não cai com a experiência em 2023 e 2024 (H2). Em 2025 ela cai, mas bem menos que no global: 6,2 p.p., contra 20,3 p.p. Os brasileiros com 20 anos ou mais de experiência confiam bem mais que os do resto do mundo: 39,3% contra 27,9% em 2025.
-# - **Não dá para afirmar:** na H3, os grupos brasileiros de quem está aprendendo têm 44 e 37 pessoas, e a direção se inverte. Na H6 e na H7, as diferenças globais são quase zero, então a direção diz pouco.
+# - **Segue:** o uso cresce e a confiança de quem usa cai (H4). Quem aprende com IA também relata mais perda de confiança (H1), com a diferença ainda maior, de 15,1 p.p., mas com só 71 pessoas no grupo "só gera código".
+# - **Não segue:** a confiança não cai com a experiência em 2023 e 2024 (H2). Em 2025 ela cai, mas menos que no global: 7,3 p.p., contra 17,2 p.p. Os brasileiros com 20 anos ou mais de experiência confiam mais que os do resto do mundo: 44,1% contra 35,5% em 2025.
+# - **Fica de fora:** na H3, os grupos brasileiros de quem está aprendendo e usa IA têm 27 e 24 pessoas, abaixo do mínimo. Na H6 e na H7, as diferenças globais são quase zero; elas aparecem na tabela, mas não entram na conta.
 #
-# Os níveis também são diferentes. Os brasileiros usam mais IA (85,9% contra 78,5% em 2025), confiam mais (39,2% contra 32,8%) e têm sentimento mais favorável (71,2% contra 59,7%). Isso combina com o efeito do país visto na H6: países com salários menores em dólar confiam mais na IA.
+# Os níveis também são diferentes. Os brasileiros usam mais IA (85,9% contra 78,5% em 2025), confiam mais (42,7% contra 39,3%) e têm sentimento mais favorável (78,6% contra 72,6%). Isso combina com o que a H6 mostrou entre países: países com salários menores em dólar tendem a confiar mais na IA.
 #
-# **Veredito: parcialmente sustentada.** O Brasil acompanha a tendência no tempo (mais uso e menos confiança), mas não o efeito da experiência: o profissional experiente brasileiro confia mais na IA do que o experiente do resto do mundo.
+# **Veredito: parcialmente sustentada.** O Brasil acompanha a tendência no tempo (mais uso e menos confiança), mas não a diferença por experiência: o profissional experiente brasileiro confia mais na IA do que o experiente do resto do mundo.
 
 # %% [markdown]
 # ## Etapa e: análise de correlação entre variáveis
@@ -1074,18 +1121,18 @@ plt.show()
 # %% [markdown]
 # **Leitura.** As relações mais fortes estão entre as próprias atitudes sobre IA:
 #
-# - **sentimento e intensidade de uso: 0,65 (forte).** Quem usa IA com mais frequência tem uma visão bem mais favorável dela;
-# - **confiança e intensidade de uso: 0,47 (moderada)**, e **confiança e sentimento: 0,47 (moderada)**;
+# - **sentimento e intensidade de uso: 0,49 (moderada).** Quem usa IA com mais frequência tem uma visão mais favorável dela;
+# - **confiança e sentimento: 0,42 (moderada)**, e **confiança e intensidade de uso: 0,32 (moderada)**;
 # - **anos programando e salário: 0,43 (moderada)**, o esperado: mais experiência, salário maior.
 #
-# As relações com a experiência são fracas e negativas: quem programa há mais tempo confia menos na IA (−0,15) e a usa com menos intensidade (−0,13). A relação entre salário e confiança (−0,13) vem do país, como mostrou a H6. A satisfação no trabalho não se relaciona com nenhuma atitude sobre IA (todas abaixo de 0,07).
+# Nos pares com confiança ou sentimento, entram só pessoas que usam IA (etapa c), então ali a intensidade vai de mensal a diária. As relações com a experiência são fracas e negativas: quem programa há mais tempo confia menos na IA (−0,13) e a usa com menos intensidade (−0,13). A relação entre salário e confiança (−0,13) parece mais ligada ao país, como sugeriu a H6. A satisfação no trabalho quase não se relaciona com as atitudes sobre IA (todas abaixo de 0,09).
 #
-# Há uma aparente contradição com a H4. No conjunto, o uso cresce enquanto a confiança cai; mas, dentro de 2025, quem usa mais confia mais. As duas coisas podem ser verdade ao mesmo tempo se o uso se espalhou também para quem desconfia da ferramenta, por exemplo por exigência do trabalho. A pesquisa não pergunta o motivo do uso, então isso fica como hipótese para estudos futuros. E correlação não é causa: não dá para saber se usar mais gera confiança ou se quem confia usa mais.
+# Há uma aparente contradição com a H4. No tempo, o uso cresce enquanto a confiança de quem usa cai; mas, dentro de 2025, quem usa com mais frequência confia mais. As duas coisas podem ser verdade ao mesmo tempo se o uso se espalhou também para quem desconfia da ferramenta, por exemplo por exigência do trabalho. A pesquisa não pergunta o motivo do uso, então isso fica como hipótese para estudos futuros. E correlação não é causa: não dá para saber se usar mais gera confiança ou se quem confia usa mais.
 
 # %% [markdown]
 # ## Resumo dos achados
 #
-# A tabela abaixo junta o resultado de cada hipótese. O veredito segue o critério explicado em "Como ler os resultados": a direção da diferença e a força da relação. Para a H4, que tem só três pontos no tempo, o veredito olha só a direção do uso e da confiança. Para a H5, olha quantas comparações vão na mesma direção no Brasil e no Global. Para a H6, que não diz a direção, exige uma diferença de verdade em todos os anos e na mesma direção.
+# A tabela abaixo junta o resultado de cada hipótese. O veredito segue o critério explicado em "Como ler os resultados": a direção da diferença e a força da relação. Para a H4, que tem só três pontos no tempo, o veredito olha só a direção do uso e da confiança. Para a H5, olha quantas comparações de H1 a H4 vão na mesma direção no Brasil e no Global. Para a H6, que não diz a direção, exige uma diferença de verdade em todos os anos e na mesma direção.
 
 # %%
 # 1 - Veredito de cada hipótese, calculado a partir dos resultados acima
@@ -1117,51 +1164,58 @@ veredito_h6 = definir_veredito(h6_consistente, testes_h6['v_cramer'].max())
 dif_h7 = h7_global['Baixa (0-5)'] - h7_global['Alta (8-10)']
 veredito_h7 = definir_veredito(teste_h7['rho'] < 0, teste_h7['rho'])
 
+# 2 - Confiança dos mais experientes em 2025, Brasil e Global (usada no achado da H5)
+mais_experientes_2025 = h2[(h2['ano'] == 2025) & (h2['faixa_experiencia'] == '20+ anos')].set_index('recorte')['percentual']
+brasil_20_2025, global_20_2025 = mais_experientes_2025['Brasil'], mais_experientes_2025['Global']
+
+# 3 - Tabela de resumo
 resumo_hipoteses = pd.DataFrame([
     {'hipotese': 'H1', 'enunciado': 'Quem usa IA também para aprender relata menos perda de confiança do que quem só gera código',
      'resultado': veredito_h1,
      'achado': f'Direção contrária: {formatar(h1_global.loc["Perdeu confiança", "Aprende com IA"])}% de quem aprende com IA perdeu confiança, '
                f'contra {formatar(h1_global.loc["Perdeu confiança", "Só gera código"])}% de quem só gera código ({formatar(dif_h1)} p.p. a mais). '
-               f'A experiência pesa mais: cerca de 42% perdem confiança com até 4 anos programando, contra 10% a 14% com 20 anos ou mais.',
+               f'A diferença ligada à experiência é maior: cerca de 42% perdem confiança com até 4 anos programando, contra 10% a 14% com 20 anos ou mais.',
      'medida': f'V de Cramér = {formatar(teste_h1["v_cramer"], 2)}', 'forca_relacao': classificar_forca(teste_h1['v_cramer']),
      'n': teste_h1['n'], 'anos': '2025', 'ressalva': 'Só existe em 2025; mede confiança declarada, não aprendizado.'},
     {'hipotese': 'H2', 'enunciado': 'Quanto mais anos de experiência, menor a confiança na IA',
      'resultado': veredito_h2,
      'achado': f'Em 2025, {formatar(testes_h2.iloc[2]["0-4 anos"])}% de quem programa há até 4 anos confia na IA, contra '
                f'{formatar(testes_h2.iloc[2]["20+ anos"])}% de quem programa há 20 anos ou mais ({formatar(testes_h2.iloc[2]["diferenca_pp"])} p.p.). '
-               f'O padrão se repete nos três anos, e a confiança cai em todas as faixas de 2024 para 2025.',
+               f'O padrão se repete nos três anos, e de 2023 para 2025 a confiança cai dentro de todas as faixas.',
      'medida': f'Spearman de {formatar(testes_h2["rho"].max(), 2)} a {formatar(testes_h2["rho"].min(), 2)}',
      'forca_relacao': classificar_forca(testes_h2['rho'].abs().min()), 'n': int(testes_h2['n'].sum()), 'anos': '2023-2025',
-     'ressalva': 'Experiência medida por anos programando, não por anos de trabalho.'},
+     'ressalva': 'Confiança medida entre quem usa IA; experiência medida por anos programando, não por anos de trabalho.'},
     {'hipotese': 'H3', 'enunciado': 'Quem está aprendendo percebe a IA como ameaça com mais frequência do que os profissionais',
      'resultado': veredito_h3,
      'achado': f'Em 2025, {formatar(testes_h3.iloc[1]["Aprendendo"])}% de quem está aprendendo vê ameaça, contra '
                f'{formatar(testes_h3.iloc[1]["Profissional"])}% dos profissionais ({formatar(testes_h3.iloc[1]["diferenca_pp"])} p.p.; '
-               f'{formatar(testes_h3.iloc[0]["diferenca_pp"])} p.p. em 2024). A dúvida também é maior: cerca de 30% não têm certeza, contra 19% a 21%.',
-     'medida': f'V de Cramér = {formatar(testes_h3["v_cramer"].iloc[1], 2)} (2025) e {formatar(testes_h3["v_cramer"].iloc[0], 2)} (2024)',
+               f'{formatar(testes_h3.iloc[0]["diferenca_pp"])} p.p. em 2024), entre quem usa IA. A dúvida também é maior: cerca de 30% não têm certeza, contra 19% a 22%.',
+     'medida': f'V de Cramér = {formatar(testes_h3["v_cramer"].iloc[1], 2)} (2025) e {formatar(testes_h3["v_cramer"].iloc[0], 2)} (2024) na resposta completa; '
+               f'{formatar(testes_h3["v_so_ameaca"].iloc[1], 2)} e {formatar(testes_h3["v_so_ameaca"].iloc[0], 2)} só em vê ameaça',
      'forca_relacao': classificar_forca(testes_h3['v_cramer'].max()), 'n': int(testes_h3['n'].sum()), 'anos': '2024-2025',
-     'ressalva': 'Força perto do limite de 0,1; grupos brasileiros pequenos.'},
+     'ressalva': 'Parte da força vem da dúvida (não tenho certeza); no Brasil, os grupos de quem aprende têm menos de 30 pessoas.'},
     {'hipotese': 'H4', 'enunciado': 'De 2023 a 2025, o uso de IA cresceu enquanto a confiança diminuiu',
      'resultado': veredito_h4,
      'achado': f'O uso foi de {formatar(variacao_h4.loc["Usa IA", 2023])}% para {formatar(variacao_h4.loc["Usa IA", 2025])}% '
-               f'(+{formatar(variacao_h4.loc["Usa IA", "2023→2025 (p.p.)"])} p.p.), e a confiança de {formatar(variacao_h4.loc["Confia na IA", 2023])}% '
+               f'(+{formatar(variacao_h4.loc["Usa IA", "2023→2025 (p.p.)"])} p.p.). Entre quem usa IA, a confiança foi de {formatar(variacao_h4.loc["Confia na IA", 2023])}% '
                f'para {formatar(variacao_h4.loc["Confia na IA", 2025])}% ({formatar(variacao_h4.loc["Confia na IA", "2023→2025 (p.p.)"])} p.p.), '
-               f'com a queda concentrada em 2025. O sentimento favorável caiu {formatar(-variacao_h4.loc["Sentimento favorável", "2023→2025 (p.p.)"])} p.p.',
+               f'com queda nos dois anos, e o sentimento favorável caiu {formatar(-variacao_h4.loc["Sentimento favorável", "2023→2025 (p.p.)"])} p.p.',
      'medida': 'Variação em p.p. (três pontos, sem teste)', 'forca_relacao': 'não se aplica',
      'n': int(h4[(h4['recorte'] == 'Global') & (h4['indicador'] == 'Usa IA')]['n_grupo'].sum()), 'anos': '2023-2025',
-     'ressalva': '31,5% não responderam o uso em 2025; a amostra de 2025 é mais experiente.'},
+     'ressalva': 'O público da pergunta de confiança mudou a cada ano, por isso a base é quem usa IA; 31,5% não responderam o uso em 2025.'},
     {'hipotese': 'H5', 'enunciado': 'Os respondentes brasileiros seguem o mesmo padrão da amostra global',
      'resultado': veredito_h5,
-     'achado': f'{mesma_direcao} de {comparacoes} comparações vão na mesma direção. O Brasil segue a tendência no tempo (mais uso, menos confiança), '
-               f'mas a confiança quase não cai com a experiência: 39,3% dos brasileiros com 20 anos ou mais confiam, contra 27,9% no global (2025).',
+     'achado': f'{mesma_direcao} de {comparacoes} comparações de H1 a H4 vão na mesma direção. O Brasil segue a tendência no tempo (mais uso, menos confiança), '
+               f'mas a confiança cai menos com a experiência: {formatar(brasil_20_2025)}% dos brasileiros com 20 anos ou mais confiam, contra {formatar(global_20_2025)}% no global (2025).',
      'medida': f'{mesma_direcao} de {comparacoes} comparações na mesma direção', 'forca_relacao': 'não se aplica',
      'n': int(respondentes[respondentes['recorte'] == 'Brasil']['n_respondentes'].sum()), 'anos': '2023-2025',
-     'ressalva': '825 respostas brasileiras em 2025; vários subgrupos ficam perto de 30 pessoas.'},
+     'ressalva': '825 respostas brasileiras em 2025; H3 fica fora por grupos pequenos, e H6 e H7 por não terem diferença global.'},
     {'hipotese': 'H6', 'enunciado': 'A confiança na IA e a percepção de ameaça variam conforme o salário',
      'resultado': veredito_h6,
-     'achado': f'Dentro de cada país, a diferença entre os 25% que ganham mais e os 25% que ganham menos fica entre '
-               f'{formatar(testes_h6["diferenca_pp"].min())} e {formatar(testes_h6["diferenca_pp"].max())} p.p. e muda de direção. '
-               f'Entre países, quem paga mais confia menos (Spearman de {formatar(teste_paises["rho"], 2)}): o efeito é do país, não do salário.',
+     'achado': f'Dentro de cada país, quem ganha mais confia um pouco menos, mas a diferença entre os 25% que ganham mais e os 25% que ganham menos fica entre '
+               f'{formatar(testes_h6["diferenca_pp"].min())} e {formatar(testes_h6["diferenca_pp"].max())} p.p., some em 2025 e não passa no teste em '
+               f'{int((testes_h6["p_valor"] >= 0.05).sum())} de {len(testes_h6)} comparações. '
+               f'Entre países, os que pagam mais tendem a confiar menos (Spearman de {formatar(teste_paises["rho"], 2)}), o que sugere uma relação mais ligada ao país.',
      'medida': f'V de Cramér até {formatar(testes_h6["v_cramer"].max(), 2)}', 'forca_relacao': classificar_forca(testes_h6['v_cramer'].max()),
      'n': int(testes_h6[testes_h6['indicador'] == 'Confia na IA']['n'].sum()), 'anos': '2023-2025 (ameaça: 2024-2025)',
      'ressalva': 'Só países com 100 salários válidos ou mais no ano.'},
@@ -1182,17 +1236,17 @@ for _, linha in resumo_hipoteses.iterrows():
 #
 # Os dados confirmam o quadro misto que a dissertação antecipava. O uso de IA cresce, mas a ferramenta não ganha a confiança de quem a usa, e o efeito sobre o profissional depende mais de quem ele é do que de como usa a IA.
 #
-# 1. **O uso cresce e a confiança cai (H4).** De 2023 a 2025, o uso subiu 34,1 p.p. e a confiança caiu 9,4 p.p., quase toda a queda em 2025.
-# 2. **Quem tem mais experiência confia menos (H2).** E a queda de 2025 foi maior justamente entre os mais experientes.
-# 3. **A perda de confiança em si mesmo é, sobretudo, um fenômeno de quem tem pouca experiência (H1).** Cerca de 4 em cada 10 pessoas com até 4 anos programando dizem ter ficado menos confiantes na própria capacidade de resolver problemas. Usar a IA para aprender não protege contra isso: quem aprende com ela relata um pouco mais de perda de confiança.
+# 1. **O uso cresce e a confiança de quem usa cai (H4).** De 2023 a 2025, o uso subiu 34,1 p.p. e, entre quem usa IA, a confiança caiu 8,9 p.p., em ritmo parecido nos dois anos.
+# 2. **Quem tem mais experiência confia menos (H2).** A diferença entre quem programa há até 4 anos e quem programa há 20 ou mais fica entre 13 e 17 p.p. nos três anos.
+# 3. **A perda de confiança em si mesmo é, sobretudo, um fenômeno de quem tem pouca experiência (H1).** Cerca de 4 em cada 10 pessoas com até 4 anos programando dizem ter ficado menos confiantes na própria capacidade de resolver problemas. Usar a IA para aprender não aparece ligado a menos perda de confiança: quem aprende com ela relata um pouco mais.
 # 4. **Quem está aprendendo sente mais ameaça e mais dúvida sobre a carreira (H3),** mas a diferença para os profissionais é pequena.
-# 5. **Salário e satisfação no trabalho quase não explicam a confiança ou o uso (H6 e H7).** A diferença que aparece no salário vem do país.
-# 6. **O Brasil usa mais e confia mais (H5).** A confiança dos brasileiros cai no tempo como no resto do mundo, mas não cai com a experiência.
+# 5. **Salário e satisfação no trabalho quase não explicam a confiança ou o uso (H6 e H7).** A diferença que aparece no salário parece estar mais ligada ao país.
+# 6. **O Brasil usa mais e confia mais (H5).** A confiança dos brasileiros cai no tempo como no resto do mundo, mas cai menos com a experiência.
 #
 # **O que isso sugere** (detalhado no relatório de insights):
 #
 # - **Para quem aprende:** a fase inicial é a que mais pesa na confiança. Usar a IA para aprender não basta; vale combinar com prática sem IA e com revisão do código gerado.
-# - **Para empresas:** medir só a adoção não diz se a equipe se desenvolve. A queda de confiança entre os mais experientes indica que eles veem limites que a produtividade percebida esconde.
+# - **Para empresas:** medir só a adoção não diz se a equipe se desenvolve. A confiança mais baixa entre os mais experientes sugere que eles veem limites que a produtividade percebida esconde.
 # - **Para cursos e bootcamps:** reforçar depuração e avaliação crítica do código gerado, já que, entre quem usa IA para aprender ou para gerar código, 77% se frustram com soluções "quase certas" e quase metade diz que depurar código de IA demora mais.
 
 # %% [markdown]
@@ -1216,7 +1270,11 @@ registro_decisoes = pd.DataFrame([
     ('AITrust e AISentiment em escala de 1 a 5, na ordem da pergunta', 'Permite a correlação de Spearman, que só usa a ordem',
      'Colunas confianca_ia e sentimento_ia; os percentuais usam as categorias', 'Etapa b'),
     ("'Unsure' fica fora da escala de sentimento", '"Não tenho certeza" é falta de opinião, não um ponto entre favorável e desfavorável',
-     '4.587 respostas fora da correlação; entram na base do sentimento favorável', 'Etapa b'),
+     'Essas respostas ficam fora da correlação; entram na base do sentimento favorável', 'Etapa b'),
+    ('Confiança, sentimento e ameaça medidos só entre quem usa IA',
+     'O público dessas perguntas mudou a cada ano (confiança: quem usa e quem planeja usar em 2023, só quem usa em 2024, todos em 2025); só quem usa IA respondeu nos três anos',
+     'Os anos ficam comparáveis; quem não usa IA (4,0% confiam em 2025) sai da base. Sem isso, a queda da confiança pareceria concentrada em 2025',
+     'Etapa c; H2, H3, H4, H5, H6 e correlação'),
     ('Salário válido entre US$ 1.000 e o percentil 99 de cada ano', 'Abaixo, valores que parecem mensais ou erro; acima, milhões que distorcem',
      'Saem 1.137, 780 e 963 salários (2,4% a 4,0%)', 'Etapa d (salario_filtrado)'),
     ('Regra do IQR não usada no salário', 'Cortaria salários reais acima de cerca de US$ 220 mil, comuns nos Estados Unidos', 'Nenhum', 'Etapa d'),
@@ -1235,6 +1293,10 @@ registro_decisoes = pd.DataFrame([
      'Régua de Cohen (1988): desprezível, fraca, moderada, forte', 'Todas as hipóteses'),
     ('Critério de veredito por direção e força (0,1)', 'Torna o veredito explícito e igual para todas as hipóteses',
      'H4 olha só a direção; H5 a maioria das comparações; H6 exige diferença em todos os anos', 'Resumo dos achados'),
+    ('H5 conta só as comparações de H1 a H4', 'Na H6 e na H7 a diferença global é quase zero: não há direção para o Brasil seguir',
+     'H6 e H7 aparecem na tabela do Brasil, mas não entram no veredito', 'H5'),
+    ('Força da relação guardada sem arredondar', 'Arredondar duas vezes (3 casas e depois 2) pode mudar o último dígito',
+     'O texto e o resumo mostram o mesmo valor', 'H1, H2, H3 e H6'),
     ('Conferências extras em H1 (experiência e perfil) e H6 (países)', 'Testar a explicação alternativa mais óbvia de cada resultado',
      'Sustentam as leituras; não geram tabela nova no painel', 'H1 e H6'),
     ('Última semana do Trends fora das médias', 'Estava em andamento na exportação (13/12/2026)', 'Média anual com semanas completas', 'Google Trends'),

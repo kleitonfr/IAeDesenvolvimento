@@ -1,6 +1,9 @@
 import json
+import re
 import pandas as pd
 from pathlib import Path
+
+from FuncoesAnalise import classificar_perfil, classificar_uso_ia, testar_associacao
 
 PAINEL = Path('dados_painel')
 
@@ -31,7 +34,8 @@ def test_h4_valores_conhecidos():
     g = t[t.recorte == 'Global'].set_index(['indicador', 'ano'])
     assert [g.loc[('Usa IA', a), 'percentual'] for a in (2023, 2024, 2025)] == [44.4, 61.8, 78.5]
     assert [g.loc[('Usa IA', a), 'n_grupo'] for a in (2023, 2024, 2025)] == [87973, 60907, 33720]
-    assert [g.loc[('Confia na IA', a), 'percentual'] for a in (2023, 2024, 2025)] == [42.2, 43.0, 32.8]
+    # A confiança foi perguntada a públicos diferentes em cada ano; só quem usa IA respondeu nos três
+    assert [g.loc[('Confia na IA', a), 'percentual'] for a in (2023, 2024, 2025)] == [48.2, 43.0, 39.3]
 
 def test_h1_so_2025_e_dois_grupos():
     t = ler('h1_frustracoes_por_forma_uso')
@@ -82,3 +86,24 @@ def test_resumo_tem_as_sete_hipoteses():
 def test_registro_de_decisoes():
     t = ler('registro_decisoes')
     assert list(t.columns) == ['decisao', 'motivo', 'efeito', 'onde'] and len(t) >= 15
+
+def test_h3_forca_na_base_de_quem_usa_sem_arredondamento_duplo():
+    df = pd.read_parquet('dados_tratados/so_enxuta_2023-2025_limpo.parquet', columns=['SurveyYear', 'AISelect', 'CoderProfile', 'AIThreat'])
+    df = df[(df.SurveyYear.astype(int) == 2025) & (classificar_uso_ia(df.AISelect) == 1)].assign(perfil=lambda d: classificar_perfil(d.CoderProfile))
+    v = testar_associacao(df, 'perfil', 'AIThreat')['v_cramer']
+    medida = ler('resumo_hipoteses').set_index('hipotese').loc['H3', 'medida']
+    assert f"{v:.2f}".replace('.', ',') + ' (2025)' in medida
+    assert 'só em vê ameaça' in medida
+
+def test_h5_conta_so_as_hipoteses_com_diferenca_global():
+    medida = ler('resumo_hipoteses').set_index('hipotese').loc['H5', 'medida']
+    total = int(re.search(r'de (\d+) comparações', medida).group(1))
+    assert total <= 8  # H1 (1) + H2 (3) + H3 (2) + H4 (2); H6 e H7 não têm diferença global para seguir
+
+def test_texto_sem_linguagem_causal():
+    texto = Path('AnaliseExploratoria.py').read_text(encoding='utf-8')
+    for trecho in ['não protege', 'a experiência, sim', 'O que pesa mais', 'o efeito é do país, não do salário']:
+        assert trecho not in texto, trecho
+
+def test_registro_explica_a_base_de_quem_usa_ia():
+    assert ler('registro_decisoes').decisao.str.contains('quem usa IA').any()

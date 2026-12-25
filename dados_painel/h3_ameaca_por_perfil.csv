@@ -1,17 +1,17 @@
 ano,recorte,perfil,indicador,percentual,n_grupo,amostra_pequena
-2024,Brasil,Aprendendo,Vê ameaça,2.3,44,False
-2024,Brasil,Profissional,Vê ameaça,10.2,920,False
-2024,Global,Aprendendo,Vê ameaça,17.2,2687,False
-2024,Global,Profissional,Vê ameaça,11.6,34909,False
-2025,Brasil,Aprendendo,Vê ameaça,13.5,37,False
-2025,Brasil,Profissional,Vê ameaça,14.8,643,False
-2025,Global,Aprendendo,Vê ameaça,22.2,1650,False
-2025,Global,Profissional,Vê ameaça,14.8,27898,False
-2024,Brasil,Aprendendo,Não tem certeza,31.8,44,False
-2024,Brasil,Profissional,Não tem certeza,19.5,920,False
-2024,Global,Aprendendo,Não tem certeza,30.3,2687,False
-2024,Global,Profissional,Não tem certeza,19.1,34909,False
-2025,Brasil,Aprendendo,Não tem certeza,27.0,37,False
-2025,Brasil,Profissional,Não tem certeza,22.4,643,False
-2025,Global,Aprendendo,Não tem certeza,29.6,1650,False
-2025,Global,Profissional,Não tem certeza,21.2,27898,False
+2024,Brasil,Aprendendo,Vê ameaça,3.7,27,True
+2024,Brasil,Profissional,Vê ameaça,10.2,763,False
+2024,Global,Aprendendo,Vê ameaça,16.8,2101,False
+2024,Global,Profissional,Vê ameaça,11.7,28687,False
+2025,Brasil,Aprendendo,Vê ameaça,16.7,24,True
+2025,Brasil,Profissional,Vê ameaça,14.4,550,False
+2025,Global,Aprendendo,Vê ameaça,21.0,1008,False
+2025,Global,Profissional,Vê ameaça,15.2,20967,False
+2024,Brasil,Aprendendo,Não tem certeza,22.2,27,True
+2024,Brasil,Profissional,Não tem certeza,19.7,763,False
+2024,Global,Aprendendo,Não tem certeza,29.9,2101,False
+2024,Global,Profissional,Não tem certeza,18.8,28687,False
+2025,Brasil,Aprendendo,Não tem certeza,25.0,24,True
+2025,Brasil,Profissional,Não tem certeza,23.5,550,False
+2025,Global,Aprendendo,Não tem certeza,30.0,1008,False
+2025,Global,Profissional,Não tem certeza,21.9,20967,False

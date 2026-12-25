@@ -5,15 +5,15 @@ ano,recorte,indicador,percentual,n_grupo,amostra_pequena
 2024,Global,Usa IA,61.8,60907,False
 2025,Brasil,Usa IA,85.9,790,False
 2025,Global,Usa IA,78.5,33720,False
-2023,Brasil,Confia na IA,45.2,1591,False
-2023,Global,Confia na IA,42.2,61396,False
+2023,Brasil,Confia na IA,50.6,982,False
+2023,Global,Confia na IA,48.2,38888,False
 2024,Brasil,Confia na IA,45.9,900,False
 2024,Global,Confia na IA,43.0,37302,False
-2025,Brasil,Confia na IA,39.2,780,False
-2025,Global,Confia na IA,32.8,33297,False
-2023,Brasil,Sentimento favorável,82.0,1593,False
-2023,Global,Sentimento favorável,76.3,61501,False
-2024,Brasil,Sentimento favorável,80.1,1109,False
-2024,Global,Sentimento favorável,72.0,45873,False
-2025,Brasil,Sentimento favorável,71.2,779,False
-2025,Global,Sentimento favorável,59.7,33467,False
+2025,Brasil,Confia na IA,42.7,668,False
+2025,Global,Confia na IA,39.3,26126,False
+2023,Brasil,Sentimento favorável,91.0,983,False
+2023,Global,Sentimento favorável,84.8,38946,False
+2024,Brasil,Sentimento favorável,84.5,902,False
+2024,Global,Sentimento favorável,76.8,37536,False
+2025,Brasil,Sentimento favorável,78.6,667,False
+2025,Global,Sentimento favorável,72.6,26230,False
