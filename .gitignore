@@ -3,3 +3,4 @@ dados_brutos/dados_stackOverflow/
 .venv/
 __pycache__/
 .pytest_cache/
+docs/superpowers/
