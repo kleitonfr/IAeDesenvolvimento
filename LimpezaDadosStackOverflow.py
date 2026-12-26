@@ -9,7 +9,7 @@ pd.set_option('display.max_columns', None)
 
 pasta = 'dados_brutos/dados_stackOverflow/so_enxuta_2023-2025'
 
-# A auditoria (etapas 8 e 9) apenas imprime sugestões e é lenta. Deixe True só quando quiser inspecionar as categorias.
+# Para quando for necessário inspecionar
 EXECUTAR_AUDITORIA = False
 
 # 1 - lendo o arquivo CSV com os dados do StackOverflow

@@ -33,16 +33,12 @@
 # 4. **Etapa d:** identificação e tratamento de valores atípicos (outliers);
 # 5. **Etapa e:** análise de correlação entre variáveis.
 #
-# Entre as etapas d e e ficam as hipóteses, uma seção para cada, e o contexto do Google Trends. No fim estão o resumo dos achados, o registro de todas as decisões tomadas e o roteiro do painel no Looker Studio.
-#
-# **Ferramentas.** Python (pandas) prepara as colunas, SQL (DuckDB) faz as contas das hipóteses e as tabelas finais vão para o Google Planilhas, de onde o Looker Studio lê. As regras que geram cada coluna nova ficam em `FuncoesAnalise.py`, com testes em `tests/`, para que um erro nelas não chegue aos resultados.
-#
 # Este notebook é gerado a partir de `AnaliseExploratoria.py`, que tem o mesmo conteúdo em formato de script.
 
 # %% [markdown]
 # ## 0. Preparação
 #
-# O parquet do Stack Overflow é carregado em `df`, que fica intacto. Para as contas que ignoram ausentes, usamos uma cópia, `df_analise`, em que `'Não informado'` vira `NaN`. As duas versões são mantidas porque às vezes é preciso distinguir os dois tipos de ausente: a pergunta que não existia naquele ano (`NaN`) e a pergunta que existia, mas ficou sem resposta (`'Não informado'`).
+# O parquet do Stack Overflow é carregado em `df`, que fica intacto. Para as contas que ignoram ausentes, usei uma cópia, `df_analise`, em que `'Não informado'` vira `NaN`. As duas versões são mantidas porque às vezes é preciso distinguir os dois tipos de ausente: a pergunta que não existia naquele ano (`NaN`) e a pergunta que existia, mas ficou sem resposta (`'Não informado'`).
 
 # %%
 # 1 - Bibliotecas e configurações
@@ -332,7 +328,7 @@ display(iqr_por_ano)
 # %% [markdown]
 # **Leitura.** O salário em dólar tem extremos claros: o mínimo é US$ 1 nos três anos, o percentil 1 fica entre US$ 65 e US$ 439 por ano, e o máximo chega a US$ 74 milhões (2023). A média (de US$ 86 mil a US$ 103 mil) fica bem acima da mediana (de US$ 65 mil a US$ 75 mil), sinal de assimetria: poucos valores muito altos puxam a média para cima. Por isso as comparações usam faixas e mediana, e não a média.
 #
-# **Por que não usamos a regra do IQR.** Ela marcaria como atípicos 2.206, 978 e 1.062 salários, todos acima de cerca de US$ 220 mil a US$ 244 mil por ano. Esse valor é comum para desenvolvedores experientes nos Estados Unidos, então a regra cortaria salários reais. Isso acontece porque a distribuição mistura países com níveis de salário muito diferentes.
+# **Por que não usei a regra do IQR.** Ela marcaria como atípicos 2.206, 978 e 1.062 salários, todos acima de cerca de US$ 220 mil a US$ 244 mil por ano. Esse valor é comum para desenvolvedores experientes nos Estados Unidos, então a regra cortaria salários reais. Isso acontece porque a distribuição mistura países com níveis de salário muito diferentes.
 
 # %%
 # 3 - Histograma em escala logarítmica e boxplot por ano
@@ -370,7 +366,7 @@ display(efeito_salario)
 # Saem 1.137 salários em 2023, 780 em 2024 e 963 em 2025, entre 2,4% e 4,0% dos informados. Os limites do percentil 99 ficam entre US$ 394 mil e US$ 441 mil por ano.
 
 # %% [markdown]
-# **Coerência entre anos programando e idade.** Comparamos os anos programando com a idade máxima da faixa etária de cada pessoa: 17 para menores de 18 anos, 24 para a faixa de 18 a 24, e assim por diante até 64. As faixas "65 anos ou mais" e "prefiro não dizer" não têm limite. Quando os anos programando passam da idade máxima, a resposta é impossível. Por exemplo, 13 das 42 pessoas que disseram programar há 100 anos, em 2025, têm entre 18 e 24 anos.
+# **Coerência entre anos programando e idade.** A regra compara os anos programando com a idade máxima da faixa etária de cada pessoa: 17 para menores de 18 anos, 24 para a faixa de 18 a 24, e assim por diante até 64. As faixas "65 anos ou mais" e "prefiro não dizer" não têm limite. Quando os anos programando passam da idade máxima, a resposta é impossível. Por exemplo, 13 das 42 pessoas que disseram programar há 100 anos, em 2025, têm entre 18 e 24 anos.
 #
 # Nesses casos `anos_codigo` vira `NaN`: a pessoa sai da H2 e da correlação, mas continua nas outras hipóteses. A regra usa o valor original, antes do teto de 51. Se o teto viesse antes, alguém de 45 a 54 anos que respondeu 100 viraria 51 e passaria pela regra.
 
@@ -418,7 +414,7 @@ print("WorkExp com 'Não informado' por ano (%):",
 # %% [markdown]
 # ## Montagem das colunas das hipóteses
 #
-# Com os tipos ajustados e os valores atípicos tratados, criamos as colunas que as hipóteses usam. Quase todas são **indicadores**: valem 1 (sim), 0 (não) ou `NaN` (sem resposta). A média de um indicador é a proporção de "sim", e quem não respondeu fica fora da base sem esforço extra. Confiança, sentimento e ameaça valem só para quem usa IA, pelo motivo visto na etapa c. As regras de cada coluna estão em `FuncoesAnalise.py`, com o motivo de cada uma no próprio código.
+# Com os tipos ajustados e os valores atípicos tratados, criei as colunas que as hipóteses usam. Quase todas são **indicadores**: valem 1 (sim), 0 (não) ou `NaN` (sem resposta). A média de um indicador é a proporção de "sim", e quem não respondeu fica fora da base sem esforço extra. Confiança, sentimento e ameaça valem só para quem usa IA, pelo motivo visto na etapa c. As regras de cada coluna estão em `FuncoesAnalise.py`, com o motivo de cada uma no próprio código.
 
 # %%
 # 1 - Uso e intensidade de uso de IA
@@ -494,7 +490,7 @@ print(df_recortes.groupby(['recorte', 'ano']).size())
 #
 # Em pesquisas de opinião, quase tudo fica entre 0 e 0,3, e isso é normal.
 #
-# **E quando as duas variáveis têm ordem?** Para perguntas como "quem tem mais experiência confia menos?", usamos a **correlação de Spearman**. Imagine colocar as pessoas em duas filas, uma por anos de experiência e outra por nível de confiança. Se as duas filas ficam na mesma ordem, o valor fica perto de 1; em ordem invertida, perto de −1; sem padrão, perto de 0. A régua é a mesma, olhando o valor sem o sinal.
+# **E quando as duas variáveis têm ordem?** Para perguntas como "quem tem mais experiência confia menos?", a medida usada é a **correlação de Spearman**. Imagine colocar as pessoas em duas filas, uma por anos de experiência e outra por nível de confiança. Se as duas filas ficam na mesma ordem, o valor fica perto de 1; em ordem invertida, perto de −1; sem padrão, perto de 0. A régua é a mesma, olhando o valor sem o sinal.
 #
 # **Glossário rápido**
 #
@@ -538,7 +534,7 @@ def rotular_barras(eixo):
 #
 # **Hipótese.** Quem usa IA também para aprender relata menos perda de confiança na própria capacidade de resolver problemas do que quem a usa apenas para gerar código.
 #
-# **Como testamos.** Só dá para testar em 2025, o único ano em que a pergunta sobre frustrações (`AIFrustration`) traz a opção "I’ve become less confident in my own problem-solving". Os dois grupos saem das tarefas que a pessoa faz com IA, principal ou parcialmente:
+# **Como testei.** Só dá para testar em 2025, o único ano em que a pergunta sobre frustrações (`AIFrustration`) traz a opção "I’ve become less confident in my own problem-solving". Os dois grupos saem das tarefas que a pessoa faz com IA, principal ou parcialmente:
 #
 # - **Aprende com IA:** marcou "Learning new concepts or technologies" ou "Learning about a codebase";
 # - **Só gera código:** marcou "Writing code" e nenhuma tarefa de aprendizado.
@@ -613,7 +609,7 @@ plt.show()
 #
 # **Hipótese.** Quanto mais anos de experiência, menor a confiança na precisão das respostas da IA.
 #
-# **Como testamos.** A experiência vem de `anos_codigo` (anos programando, etapa b), em quatro faixas: 0-4, 5-9, 10-19 e 20 anos ou mais. A confiança é o percentual de quem confia "muito" ou "um pouco" (`AITrust`), entre quem usa IA e respondeu (etapa c). A comparação é feita dentro de cada ano, o que também ajuda a separar o efeito da experiência da mudança de perfil da amostra de 2025 (etapa d). A força da relação vem do Spearman entre os anos programando e a escala de confiança de 1 a 5.
+# **Como o teste é feito.** A experiência vem de `anos_codigo` (anos programando, etapa b), em quatro faixas: 0-4, 5-9, 10-19 e 20 anos ou mais. A confiança é o percentual de quem confia "muito" ou "um pouco" (`AITrust`), entre quem usa IA e respondeu (etapa c). A comparação é feita dentro de cada ano, o que também ajuda a separar o efeito da experiência da mudança de perfil da amostra de 2025 (etapa d). A força da relação vem do Spearman entre os anos programando e a escala de confiança de 1 a 5.
 
 # %%
 # 1 - Percentual que confia na IA por faixa de experiência e ano
@@ -659,7 +655,7 @@ plt.show()
 #
 # **Hipótese.** Quem está aprendendo a programar percebe a IA como ameaça à carreira com mais frequência do que os profissionais.
 #
-# **Como testamos.** A pergunta sobre ameaça (`AIThreat`: "Você acredita que a IA é uma ameaça ao seu emprego atual?") existe em 2024 e 2025. Entre quem usa IA (etapa c), comparamos quem marcou "I am learning to code" com quem marcou "I am a developer by profession" em `CoderProfile`; os outros perfis ficam de fora. A medida principal é o percentual que respondeu "Yes". Quem respondeu "I'm not sure" aparece à parte, porque a dúvida também diz algo sobre a percepção da carreira.
+# **Como testei.** A pergunta sobre ameaça (`AIThreat`: "Você acredita que a IA é uma ameaça ao seu emprego atual?") existe em 2024 e 2025. Entre quem usa IA (etapa c), comparo quem marcou "I am learning to code" com quem marcou "I am a developer by profession" em `CoderProfile`; os outros perfis ficam de fora. A medida principal é o percentual que respondeu "Yes". Quem respondeu "I'm not sure" aparece à parte, porque a dúvida também diz algo sobre a percepção da carreira.
 
 # %%
 # 1 - Percentual que vê ameaça e que não tem certeza, por perfil e ano
@@ -715,13 +711,13 @@ plt.show()
 #
 # **Hipótese.** De 2023 a 2025, o uso de IA cresceu enquanto a confiança nela diminuiu.
 #
-# **Como testamos.** Três indicadores por ano, sempre sobre quem respondeu. Confiança e sentimento são medidos só entre quem usa IA, o único grupo que recebeu essas perguntas nos três anos (etapa c):
+# **Como é medido.** Três indicadores por ano, sempre sobre quem respondeu. Confiança e sentimento são medidos só entre quem usa IA, o único grupo que recebeu essas perguntas nos três anos (etapa c):
 #
 # - **Usa IA:** `AISelect` harmonizado (etapa b): todo "Yes..." conta como uso, inclusive as três frequências de 2025;
 # - **Confia na IA:** confia "muito" ou "um pouco" (`AITrust`);
 # - **Sentimento favorável:** "favorável" ou "muito favorável" (`AISentiment`).
 #
-# Com só três pontos no tempo não há teste estatístico de tendência: descrevemos a direção e o tamanho da mudança em p.p. Lembrando o alerta da etapa c: em 2025, 31,5% não responderam `AISelect`.
+# Com só três pontos no tempo não há teste estatístico de tendência: a direção e o tamanho da mudança são descritos em p.p. Lembrando o alerta da etapa c: em 2025, 31,5% não responderam `AISelect`.
 
 # %%
 # 1 - Os três indicadores por ano
@@ -851,7 +847,7 @@ plt.show()
 #
 # **Hipótese.** A confiança na IA e a percepção de ameaça à carreira variam conforme o salário.
 #
-# **Como testamos.** O salário em dólar mistura o efeito do salário com o do país: um desenvolvedor nos Estados Unidos ganha mais que um no Brasil com o mesmo perfil. Por isso a faixa salarial é o **quartil dentro do próprio país e ano**: Q1 são os 25% que ganham menos no seu país, e Q4 os 25% que ganham mais. Entram só os salários válidos da etapa d e os países com pelo menos 100 salários no ano. Confiança e ameaça são medidas entre quem usa IA (etapa c). A confiança existe nos três anos; a ameaça, só em 2024 e 2025.
+# **Como testei.** O salário em dólar mistura o efeito do salário com o do país: um desenvolvedor nos Estados Unidos ganha mais que um no Brasil com o mesmo perfil. Por isso a faixa salarial é o **quartil dentro do próprio país e ano**: Q1 são os 25% que ganham menos no seu país, e Q4 os 25% que ganham mais. Entram só os salários válidos da etapa d e os países com pelo menos 100 salários no ano. Confiança e ameaça são medidas entre quem usa IA (etapa c). A confiança existe nos três anos; a ameaça, só em 2024 e 2025.
 
 # %%
 # 1 - Percentual que confia e que vê ameaça, por quartil de salário e ano
@@ -915,7 +911,7 @@ print(f'Spearman entre os países (salário mediano × % que confia): {teste_pai
 #
 # **Hipótese.** Quem está menos satisfeito no trabalho usa IA com mais intensidade. A satisfação no trabalho é usada como aproximação, porque a pesquisa não mede ansiedade, pressão ou prazos (limitação e da dissertação).
 #
-# **Como testamos.** Só em 2025, o único ano que mede a frequência de uso. A satisfação (`JobSat`, de 0 a 10) é agrupada em baixa (0 a 5), média (6 e 7) e alta (8 a 10). A medida principal é o percentual que usa IA todos os dias em cada faixa. Também mostramos a satisfação média e mediana em cada intensidade de uso, com a consulta SQL escrita direto na célula. A força da relação vem do Spearman entre a nota de satisfação e a intensidade (0 = não usa, 3 = uso diário).
+# **Como é medido.** Só em 2025, o único ano que mede a frequência de uso. A satisfação (`JobSat`, de 0 a 10) é agrupada em baixa (0 a 5), média (6 e 7) e alta (8 a 10). A medida principal é o percentual que usa IA todos os dias em cada faixa. Também mostro a satisfação média e mediana em cada intensidade de uso, com a consulta SQL escrita direto na célula. A força da relação vem do Spearman entre a nota de satisfação e a intensidade (0 = não usa, 3 = uso diário).
 
 # %%
 # 1 - Percentual com uso diário por faixa de satisfação
@@ -977,17 +973,41 @@ fig.suptitle(f'H7 – Satisfação no trabalho e uso de IA (2025, n = {n_h7})')
 salvar_grafico(fig, 'h7_satisfacao_e_uso')
 plt.show()
 
+# %%
+# 5 - Conferência do efeito do país: a relação muda quando comparo só pessoas do mesmo país? (2025)
+base_pais = df_h[(df_h['ano'] == 2025) & (df_h['Country'] != NAO_INFORMADO)].dropna(subset=['satisfacao', 'intensidade_num'])
+base_pais = base_pais[base_pais.groupby('Country')['satisfacao'].transform('size') >= 100]
+
+# Cada pessoa recebe uma posição só entre as do próprio país, então a diferença entre os países sai da conta
+posicoes = base_pais.groupby('Country')[['satisfacao', 'intensidade_num']].rank(pct=True)
+teste_dentro_pais = descrever_spearman(posicoes, 'satisfacao', 'intensidade_num')
+print(f'Spearman com todos juntos: {teste_h7["rho"]:.3f} ({teste_h7["forca"]}) | n: {teste_h7["n"]}')
+print(f'Spearman dentro do próprio país: {teste_dentro_pais["rho"]:.3f} ({teste_dentro_pais["forca"]}) | n: {teste_dentro_pais["n"]}',
+      f'| países com 100 respostas ou mais: {base_pais["Country"].nunique()}')
+
+# O mesmo teste, país a país, nos que têm 300 respostas ou mais
+linhas = []
+for pais, dados_pais in base_pais.groupby('Country'):
+    if len(dados_pais) >= 300:
+        teste_pais = descrever_spearman(dados_pais, 'satisfacao', 'intensidade_num')
+        linhas.append({'Country': pais, 'n': teste_pais['n'], 'satisfacao_media': round(dados_pais['satisfacao'].mean(), 2),
+                       'spearman': round(teste_pais['rho'], 2), 'forca': teste_pais['forca']})
+satisfacao_por_pais = pd.DataFrame(linhas).sort_values('n', ascending=False).set_index('Country')
+display(satisfacao_por_pais)
+
 # %% [markdown]
 # **Leitura.** O resultado vai na direção contrária à hipótese, mas a diferença é mínima. Em 2025, 48,3% de quem está pouco satisfeito no trabalho usa IA todos os dias, contra 49,5% dos medianamente satisfeitos e 51,9% dos muito satisfeitos: quem está mais satisfeito usa um pouco mais, e não menos (3,6 p.p.). A satisfação média quase não muda entre as intensidades de uso, de 7,11 a 7,29. O Spearman é de 0,03, desprezível: saber a satisfação da pessoa não ajuda a prever quanto ela usa IA. No Brasil, a faixa de baixa satisfação usa mais (63,4% contra 58,7%), mas com só 101 pessoas nessa faixa.
 #
-# **Veredito: não sustentada.** A satisfação no trabalho não está ligada à intensidade de uso. Como ela é só uma aproximação de pressão e desconforto (limitação e), isso não descarta que prazos e cobranças influenciem o uso.
+# **O papel do país.** Na H6, a relação do salário parecia mais ligada ao país, então fiz a mesma conferência aqui. O resultado quase não muda: o Spearman é de 0,03 com todos juntos e de 0,04 quando cada pessoa é comparada só com as do próprio país. Nos 17 países com pelo menos 300 respostas, a relação é desprezível em todos, de −0,09 (Ucrânia) a 0,09 (França e Austrália), e a satisfação média varia pouco, de 7,02 (Polônia) a 7,38 (Brasil). Isso sugere que o país não esconde uma relação maior entre satisfação e uso.
+#
+# **Veredito: não sustentada.** A satisfação no trabalho tem relação desprezível com a intensidade de uso. Como ela é só uma aproximação de pressão e desconforto (limitação e), isso não descarta que prazos e cobranças influenciem o uso.
 
 # %% [markdown]
 # ## H5: o Brasil segue o padrão global?
 #
 # **Hipótese.** Os respondentes brasileiros seguem o mesmo padrão observado na amostra global.
 #
-# **Como testamos.** Repetimos o indicador principal de cada hipótese para o Brasil e comparamos com o Global, lado a lado. A tabela traz a diferença em p.p. (Brasil menos Global) e o `n` do grupo brasileiro. Grupos com menos de 30 pessoas são marcados e não entram na leitura. Para o veredito, olhamos se a **direção** de cada comparação principal é a mesma no Brasil e no Global: por exemplo, se a confiança também cai com a experiência entre os brasileiros. Só entram no veredito as hipóteses em que o Global mostrou uma diferença para o Brasil seguir (H1 a H4); na H6 e na H7 a diferença global é quase zero, e não há direção para seguir.
+# **Como o teste é feito.** Repeti o indicador principal de cada hipótese para o Brasil e comparei com o Global, lado a lado. A tabela traz a diferença em p.p. (Brasil menos Global) e o `n` do grupo brasileiro. Grupos com menos de 30 pessoas são marcados e não entram na leitura. Para o veredito, o que conta é se a **direção** de cada comparação principal é a mesma no Brasil e no Global: por exemplo, se a confiança também cai com a experiência entre os brasileiros. Só entram no veredito as hipóteses em que o Global mostrou uma diferença para o Brasil seguir (H1 a H4); na H6 e na H7 a diferença global é quase zero, e não há direção para seguir.
 
 # %%
 # 1 - Indicador principal de cada hipótese, Brasil e Global lado a lado
@@ -1080,7 +1100,7 @@ plt.show()
 # %% [markdown]
 # ## Etapa e: análise de correlação entre variáveis
 #
-# A última etapa olha, de uma vez, como as variáveis numéricas e ordinais andam juntas. Usamos o Spearman em todos os pares, porque a maioria das variáveis é uma escala com ordem (confiança, sentimento, satisfação, intensidade de uso), e o salário é muito assimétrico. Cada par usa as pessoas que responderam as duas perguntas, por isso o `n` muda de um par para outro: a intensidade de uso só existe em 2025, e a satisfação, em 2024 e 2025.
+# A última etapa olha, de uma vez, como as variáveis numéricas e ordinais andam juntas. Escolhi o Spearman em todos os pares, porque a maioria das variáveis é uma escala com ordem (confiança, sentimento, satisfação, intensidade de uso), e o salário é muito assimétrico. Cada par usa as pessoas que responderam as duas perguntas, por isso o `n` muda de um par para outro: a intensidade de uso só existe em 2025, e a satisfação, em 2024 e 2025.
 
 # %%
 # 1 - Spearman entre todos os pares
@@ -1240,7 +1260,7 @@ for _, linha in resumo_hipoteses.iterrows():
 # 2. **Quem tem mais experiência confia menos (H2).** A diferença entre quem programa há até 4 anos e quem programa há 20 ou mais fica entre 13 e 17 p.p. nos três anos.
 # 3. **A perda de confiança em si mesmo é, sobretudo, um fenômeno de quem tem pouca experiência (H1).** Cerca de 4 em cada 10 pessoas com até 4 anos programando dizem ter ficado menos confiantes na própria capacidade de resolver problemas. Usar a IA para aprender não aparece ligado a menos perda de confiança: quem aprende com ela relata um pouco mais.
 # 4. **Quem está aprendendo sente mais ameaça e mais dúvida sobre a carreira (H3),** mas a diferença para os profissionais é pequena.
-# 5. **Salário e satisfação no trabalho quase não explicam a confiança ou o uso (H6 e H7).** A diferença que aparece no salário parece estar mais ligada ao país.
+# 5. **Salário e satisfação no trabalho quase não explicam a confiança ou o uso (H6 e H7).** No salário, a pequena diferença parece mais ligada ao país. Na satisfação, o país não muda o resultado: a relação com o uso é desprezível no total e também em cada um dos 17 países com mais respostas.
 # 6. **O Brasil usa mais e confia mais (H5).** A confiança dos brasileiros cai no tempo como no resto do mundo, mas cai menos com a experiência.
 #
 # **O que isso sugere** (detalhado no relatório de insights):
@@ -1305,32 +1325,3 @@ registro_decisoes = pd.DataFrame([
 ], columns=['decisao', 'motivo', 'efeito', 'onde'])
 exportar_tabela(registro_decisoes, 'registro_decisoes')
 display(registro_decisoes)
-
-# %% [markdown]
-# ## Roteiro do painel no Looker Studio
-#
-# Cada CSV de `dados_painel/` vira uma aba na planilha "Painel – IA e desenvolvedores", no Google Planilhas. No Looker Studio, cada aba é uma fonte de dados. As tabelas já trazem o percentual calculado na base certa, então os gráficos só precisam somar ou mostrar a coluna `percentual`, sem campos calculados. Nas tabelas com a coluna `recorte`, um controle de filtro Global/Brasil vale para a página toda.
-#
-# | Página | Aba (fonte de dados) | Gráfico sugerido | Filtros |
-# |---|---|---|---|
-# | 1. Abertura: pergunta e amostra | `geral_respondentes_por_ano` | Barras por ano e cartões com o n | `recorte` |
-# | 2. Tendência (H4) e Brasil no Google | `h4_uso_confianca_por_ano` | Linhas por ano, uma por indicador | `recorte` |
-# | | `trends_semanal` | Série temporal (`semana` como data) | — |
-# | | `trends_anual` | Barras por ano | — |
-# | | `trends_estados` | Mapa geográfico (`codigo_iso` como subdivisão de país) | — |
-# | 3. Desenvolvimento e carreira (H1 e H3) | `h1_frustracoes_por_forma_uso` | Barras agrupadas: indicador × forma de uso | `recorte` |
-# | | `h3_ameaca_por_perfil` | Barras agrupadas: perfil × ano | `recorte`, `indicador` |
-# | 4. Quem confia (H2 e H6) | `h2_confianca_por_experiencia` | Linhas: faixa de experiência × ano | `recorte` |
-# | | `h6_por_faixa_salarial` | Barras: quartil × ano | `recorte`, `indicador` |
-# | 5. Satisfação e uso (H7) | `h7_uso_diario_por_satisfacao` | Barras por faixa de satisfação | `recorte` |
-# | | `h7_satisfacao_por_intensidade` | Tabela com média e mediana | `recorte` |
-# | 6. Brasil × Global (H5) | `h5_brasil_global` | Tabela com mapa de calor em `diferenca_pp` | `hipotese` |
-# | 7. Achados e ações | `resumo_hipoteses` | Tabela: hipótese, resultado, achado | — |
-# | Apêndice: qualidade dos dados | `aed_ausentes`, `correlacao_spearman`, `registro_decisoes` | Tabelas | `ano` |
-#
-# **Cuidados no painel**
-#
-# - Mostrar o `n_grupo` junto do percentual (por exemplo, como dica de ferramenta) e esconder ou marcar as linhas com `amostra_pequena`.
-# - Nas frustrações da H1, não usar barras empilhadas em 100%: uma pessoa pode marcar várias frustrações.
-# - Usar a agregação "Média" ou "Máximo" na coluna `percentual`, nunca "Soma", quando o gráfico juntar linhas.
-# - O Trends é contexto: deixar escrito na página que busca não é uso.

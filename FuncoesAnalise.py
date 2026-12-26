@@ -1,8 +1,6 @@
 """ Módulo com as funções usadas na análise exploratória dos dados do Stack Overflow (2023 a 2025) e do Google Trends.
 
-Cada função faz uma única transformação e explica no docstring o motivo da regra escolhida.
-As colunas originais nunca são alteradas: as funções devolvem uma coluna nova, que o notebook guarda ao lado da original.
-As regras são testadas em tests/, para que um erro aqui não chegue aos resultados. """
+As colunas originais nunca são alteradas, assim as funções devolvem uma coluna nova, que o notebook guarda ao lado da original. """
 
 from pathlib import Path
 
@@ -46,73 +44,72 @@ ESCALA_SENTIMENTO = {
 }
 
 
-def converter_anos_codigo(serie):
+def converter_anos_codigo(coluna):
     """ Converte YearsCode de texto para número, ainda sem teto.
 
     Em 2023 e 2024 a resposta era uma lista de 1 a 50 com duas opções em texto. 'Less than 1 year' vira 0,5,
-    o ponto médio entre 0 e 1. 'More than 50 years' vira 51, que é só um rótulo para "mais de 50": o menor inteiro
-    acima de 50. Ele mantém a ordem sem inventar um valor real. O teto fica para depois da regra da idade. """
-    texto = serie.replace({'Less than 1 year': '0.5', 'More than 50 years': '51'})
+    o ponto médio entre 0 e 1. 'More than 50 years' vira 51, que é só um rótulo para "mais de 50", ou seja, o menor inteiro acima de 50. Ele mantém a ordem sem inventar um valor real. O teto fica para depois da regra da idade. """
+    texto = coluna.replace({'Less than 1 year': '0.5', 'More than 50 years': '51'})
     return pd.to_numeric(texto, errors='coerce').astype(float)
 
 
-def aplicar_coerencia_idade(anos, idade):
+def aplicar_coerencia_idade(anos_programando, idade):
     """ Remove os anos programando que passam da idade máxima da faixa etária da pessoa.
 
-    Alguém de 18 a 24 anos que diz programar há 30 anos deu uma resposta impossível. A regra é aplicada sobre o valor
+    Alguém de 18 a 24 anos que diz programar há 30 anos deu uma resposta impossível. A regra é aplicada sobre o value
     original, antes do teto de 51: se o teto viesse antes, quem respondeu 100 aos 45-54 anos viraria 51 e passaria.
     Igual ao limite é mantido. """
     limite = idade.map(LIMITE_IDADE)
-    return anos.where(~(anos > limite), np.nan)
+    return anos_programando.where(~(anos_programando > limite), np.nan)
 
 
-def limitar_anos_codigo(anos, teto=51):
+def limitar_anos_codigo(anos_programando, teto=51):
     """ Aplica o teto de 51 anos programando.
 
     Em 2025 a pergunta passou a aceitar números de 1 a 100, sem a opção 'More than 50 years'. Para usar a mesma régua
     de 2023 e 2024, que termina em "mais de 50", tudo acima de 50 vira 51. """
-    return anos.clip(upper=teto)
+    return anos_programando.clip(upper=teto)
 
 
-def converter_satisfacao(serie):
+def converter_satisfacao(coluna):
     """ Converte JobSat para número.
 
     A pergunta já pedia uma nota de 0 a 10, que a limpeza guardou como texto. A conversão só lê o texto como número.
     'Não informado' vira NaN. """
-    return pd.to_numeric(serie, errors='coerce').astype(float)
+    return pd.to_numeric(coluna, errors='coerce').astype(float)
 
 
-def codificar_confianca(serie):
+def codificar_confianca(coluna):
     """ Transforma AITrust numa escala de 1 a 5, na ordem da pergunta.
 
     O número só é usado na correlação de Spearman, que olha a ordem e ignora a distância entre os níveis.
     Por isso tratar "Somewhat" e "Highly" como degraus do mesmo tamanho não afeta o resultado. """
-    return serie.map(ESCALA_CONFIANCA).astype(float)
+    return coluna.map(ESCALA_CONFIANCA).astype(float)
 
 
-def codificar_sentimento(serie):
+def codificar_sentimento(coluna):
     """ Transforma AISentiment numa escala de 1 a 5, na ordem da pergunta.
 
     'Indifferent' é uma posição (nem a favor nem contra) e vale 3. 'Unsure' fica de fora (NaN), porque
     "não tenho certeza" é falta de opinião, e não um ponto entre favorável e desfavorável. """
-    return serie.map(ESCALA_SENTIMENTO).astype(float)
+    return coluna.map(ESCALA_SENTIMENTO).astype(float)
 
 
 # 2 - Classificações e marcações usadas nas hipóteses
 
-def _respondida(serie):
+def _respondida(coluna):
     """ Indica onde a pergunta tem resposta: nem NaN (pergunta inexistente no ano) nem 'Não informado'. """
-    return serie.notna() & (serie != NAO_INFORMADO)
+    return coluna.notna() & (coluna != NAO_INFORMADO)
 
 
-def classificar_uso_ia(serie):
+def classificar_uso_ia(coluna):
     """ Cria a coluna "usa IA: sim/não" a partir de AISelect.
 
     Em 2023 e 2024 a resposta era 'Yes' ou 'No...'. Em 2025 virou frequência de uso ('Yes, I use AI tools daily',
     'weekly', 'monthly or infrequently'). Para comparar os três anos, todo 'Yes...' vale 1 e todo 'No...' vale 0. """
-    resultado = pd.Series(np.nan, index=serie.index)
-    resultado[serie.str.startswith('Yes', na=False)] = 1.0
-    resultado[serie.str.startswith('No', na=False)] = 0.0
+    resultado = pd.Series(np.nan, index=coluna.index)
+    resultado[coluna.str.startswith('Yes', na=False)] = 1.0
+    resultado[coluna.str.startswith('No', na=False)] = 0.0
     return resultado
 
 
@@ -120,29 +117,29 @@ ORDEM_INTENSIDADE = ['Não usa', 'Mensal ou rara', 'Semanal', 'Diária']
 ESCALA_INTENSIDADE = {'Não usa': 0, 'Mensal ou rara': 1, 'Semanal': 2, 'Diária': 3}
 
 
-def classificar_intensidade_uso(serie):
+def classificar_intensidade_uso(coluna):
     """ Classifica a intensidade de uso de IA, que só existe em 2025.
 
     'No, but I plan to soon' entra em "Não usa" junto com "No, and I don't plan to", porque a pessoa ainda não usa.
     O 'Yes' de 2023 e 2024 não diz a frequência e fica NaN. """
-    intensidade = serie.map({
+    intensidade = coluna.map({
         'Yes, I use AI tools daily': 'Diária',
         'Yes, I use AI tools weekly': 'Semanal',
         'Yes, I use AI tools monthly or infrequently': 'Mensal ou rara',
     })
-    intensidade[serie.str.startswith('No', na=False)] = 'Não usa'
+    intensidade[coluna.str.startswith('No', na=False)] = 'Não usa'
     return intensidade
 
 
-def marcar_categorias(serie, positivas, ignorar=()):
-    """ Marca 1 nas respostas que estão em 'positivas' e 0 nas demais respostas.
+def marcar_categorias(coluna, positivas, ignorar=()):
+    """ Marca 1 nas respostas que estão em 'positivas' e 0 nas demais respostas, para ter uma base de comparação.
 
     Quem não respondeu (NaN ou 'Não informado') fica NaN e sai da base do percentual. As categorias em 'ignorar'
     também ficam NaN, para quando uma resposta não deve contar na base. """
-    resultado = pd.Series(np.nan, index=serie.index)
-    resultado[_respondida(serie)] = 0.0
-    resultado[serie.isin(positivas)] = 1.0
-    resultado[serie.isin(list(ignorar))] = np.nan
+    resultado = pd.Series(np.nan, index=coluna.index)
+    resultado[_respondida(coluna)] = 0.0
+    resultado[coluna.isin(positivas)] = 1.0
+    resultado[coluna.isin(list(ignorar))] = np.nan
     return resultado
 
 
@@ -154,9 +151,9 @@ def classificar_faixa_experiencia(anos):
     return pd.cut(anos, bins=[0, 5, 10, 20, np.inf], right=False, labels=ORDEM_EXPERIENCIA)
 
 
-def classificar_perfil(serie):
+def classificar_perfil(coluna):
     """ Separa quem está aprendendo a programar dos desenvolvedores de profissão (H3). Os outros perfis ficam de fora. """
-    return serie.map({'I am learning to code': 'Aprendendo', 'I am a developer by profession': 'Profissional'})
+    return coluna.map({'I am learning to code': 'Aprendendo', 'I am a developer by profession': 'Profissional'})
 
 
 ORDEM_SATISFACAO = ['Baixa (0-5)', 'Média (6-7)', 'Alta (8-10)']
@@ -198,29 +195,29 @@ def classificar_forma_uso(aprender, codigo):
 
 # 3 - Salário, testes estatísticos, percentuais em SQL, Google Trends e exportação
 
-def filtrar_salario(salario, ano, minimo=1000, percentil=0.99):
+def filtrar_salario(col_salario, col_ano, minimo=1000, percentil=0.99):
     """ Mantém só os salários anuais (em dólar) entre US$ 1.000 e o percentil 99 de cada ano.
 
     Abaixo de US$ 1.000 por ano há valores que parecem salário mensal ou erro de digitação, e acima do percentil 99
     aparecem valores de dezenas de milhões, que distorcem qualquer comparação. O percentil é calculado ano a ano,
     sobre todos os salários informados naquele ano. """
-    limite = salario.groupby(ano).transform(lambda s: s.quantile(percentil))
-    return salario.where((salario >= minimo) & (salario <= limite), np.nan)
+    limite = col_salario.groupby(col_ano).transform(lambda s: s.quantile(percentil))
+    return col_salario.where((col_salario >= minimo) & (col_salario <= limite), np.nan)
 
 
-def classificar_faixa_salarial(salario, pais, ano, minimo_respostas=100):
+def classificar_faixa_salarial(col_salario, col_pais, col_ano, minimo_respostas=100):
     """ Divide os salários em quartis (Q1 = 25% mais baixos) dentro de cada país e ano.
 
-    O salário em dólar mistura o efeito do salário com o do país: um desenvolvedor nos EUA ganha mais que um no Brasil
-    com o mesmo perfil. Comparando cada pessoa só com o próprio país, esse efeito sai da conta. Países com menos de
-    100 salários válidos no ano ficam de fora, porque quartis com tão poucas pessoas não são confiáveis. """
-    dados = pd.DataFrame({'salario': salario, 'pais': pais, 'ano': ano})
+    O salário em dólar mistura o efeito do salário com o do país: um desenvolvedor nos EUA ganha mais que um no Brasil com o mesmo perfil. Comparando cada pessoa só com o próprio país, esse efeito sai da conta. Países com menos de 100 salários válidos no ano ficam de fora, porque quartis com tão poucas pessoas não são confiáveis. """
+    
+    dados = pd.DataFrame({'salario': col_salario, 'pais': col_pais, 'ano': col_ano})
     dados = dados[dados['salario'].notna() & _respondida(dados['pais'])]
     tamanho = dados.groupby(['pais', 'ano'])['salario'].transform('size')
     dados = dados[tamanho >= minimo_respostas]
+    
     faixa = dados.groupby(['pais', 'ano'])['salario'].transform(
         lambda s: pd.qcut(s.rank(method='first'), 4, labels=['Q1', 'Q2', 'Q3', 'Q4']).astype(str))
-    resultado = pd.Series(np.nan, index=salario.index, dtype=object)
+    resultado = pd.Series(np.nan, index=col_salario.index, dtype=object)
     resultado[faixa.index] = faixa
     return resultado
 
@@ -231,12 +228,14 @@ def testar_associacao(df, coluna_grupo, coluna_resposta):
     O qui-quadrado responde "a diferença pode ser só sorte?". Com dezenas de milhares de respostas quase tudo passa,
     por isso o V de Cramér responde a pergunta que importa: "saber o grupo ajuda a adivinhar a resposta?".
     A correção de Yates fica desligada para que uma relação perfeita dê exatamente 1. """
+    
     dados = df[[coluna_grupo, coluna_resposta]].dropna()
     dados = dados[(dados[coluna_grupo] != NAO_INFORMADO) & (dados[coluna_resposta] != NAO_INFORMADO)]
     tabela = pd.crosstab(dados[coluna_grupo], dados[coluna_resposta])
     qui2, p_valor, _, _ = chi2_contingency(tabela, correction=False)
     n = int(tabela.to_numpy().sum())
     menor_lado = min(tabela.shape)
+    
     v_cramer = float(np.sqrt(qui2 / (n * (menor_lado - 1))))
     return {'qui2': float(qui2), 'p_valor': float(p_valor), 'v_cramer': v_cramer, 'n': n}
 
@@ -246,6 +245,7 @@ def testar_spearman(df, x, y):
 
     Funciona como colocar as pessoas em duas filas, uma por cada escala: se as filas ficam na mesma ordem, o valor
     fica perto de 1; em ordem invertida, perto de -1; sem padrão, perto de 0. Só entram os pares completos. """
+    
     dados = df[[x, y]].dropna()
     rho, p_valor = spearmanr(dados[x], dados[y])
     return {'rho': float(rho), 'p_valor': float(p_valor), 'n': int(len(dados))}
@@ -257,6 +257,7 @@ def calcular_percentual(df, grupos, indicador, mostrar_sql=False):
     O indicador vale 1 (sim), 0 (não) ou NaN (sem resposta), então a média dele é a proporção de "sim". Quem não
     respondeu fica fora da base, e o n_grupo diz quantas pessoas entraram na conta. Grupos com menos de 30 pessoas
     são marcados como amostra pequena e não devem ser interpretados. """
+    
     colunas = ', '.join(f'"{g}"' for g in grupos)
     filtros = ' AND '.join([f'"{indicador}" IS NOT NULL'] + [f'"{g}" IS NOT NULL' for g in grupos])
     consulta = (f'SELECT {colunas},\n'
