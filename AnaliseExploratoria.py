@@ -579,6 +579,11 @@ display(controle_h1.pivot(index='faixa_experiencia', columns='forma_uso', values
 controle_perfil_h1 = calcular_percentual(df_2025, ['perfil', 'forma_uso'], 'perdeu_confianca')
 display(controle_perfil_h1.pivot(index='perfil', columns='forma_uso', values=['percentual', 'n_grupo']))
 print('Mediana de anos programando por grupo:', df_2025.groupby('forma_uso')['anos_codigo'].median().to_dict())
+# Força da relação de cada variável com a perda de confiança, nos dois grupos da H1
+grupos_h1 = df_2025[df_2025['forma_uso'].notna()]
+forca_h1 = pd.DataFrame([{'variavel': coluna, **descrever_associacao(grupos_h1, coluna, 'perdeu_confianca')}
+                         for coluna in ['faixa_experiencia', 'forma_uso']])
+display(forca_h1.round(3))
 
 # %%
 # 4 - Gráfico
@@ -600,7 +605,7 @@ plt.show()
 # %% [markdown]
 # **Leitura.** O resultado vai na direção **contrária** à hipótese. Em 2025, 25,6% de quem usa IA também para aprender diz ter ficado menos confiante na própria capacidade de resolver problemas, contra 19,7% de quem só gera código: 5,9 p.p. a mais, e não a menos. A diferença é de verdade (valor-p muito abaixo de 0,05, com 18.488 pessoas), mas a força da relação é desprezível (V de Cramér de 0,05): saber a forma de uso quase não ajuda a prever quem perde confiança. Nas outras três frustrações, os dois grupos ficam praticamente iguais (diferenças de 0,2 a 0,8 p.p.).
 #
-# **A diferença maior aparece na experiência.** A perda de confiança cai de cerca de 42% entre quem programa há até 4 anos para 10% a 14% entre quem programa há 20 anos ou mais. Dentro das faixas de 5 anos ou mais, quem aprende com IA continua relatando 4 a 6 p.p. mais perda de confiança, então a diferença não vem só de esse grupo ser menos experiente (mediana de 13 anos programando, contra 15). Uma leitura possível é que quem usa a IA para aprender está, por definição, em um terreno que ainda não domina, e por isso percebe melhor os próprios limites. Os dados não permitem separar causa e efeito.
+# **A diferença maior aparece na experiência.** A perda de confiança cai de cerca de 42% entre quem programa há até 4 anos para 10% a 14% entre quem programa há 20 anos ou mais. Nesses dois grupos, a relação da experiência com a perda de confiança é fraca (V de Cramér de 0,24), mais forte que a da forma de uso (0,05). Dentro das faixas de 5 anos ou mais, quem aprende com IA continua relatando 4 a 6 p.p. mais perda de confiança, então a diferença não vem só de esse grupo ser menos experiente (mediana de 13 anos programando, contra 15). Uma leitura possível é que quem usa a IA para aprender está, por definição, em um terreno que ainda não domina, e por isso percebe melhor os próprios limites. Os dados não permitem separar causa e efeito.
 #
 # **Veredito: não sustentada.** Quem aprende com IA não relata menos perda de confiança, e a diferença ligada à experiência é bem maior que a ligada à forma de uso. Isso não contradiz o estudo de Shen e Tamkin (2026), que mediu aprendizado em um teste, e não a confiança declarada.
 
