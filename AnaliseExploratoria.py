@@ -1298,7 +1298,7 @@ registro_decisoes = pd.DataFrame([
      'Essas respostas ficam fora da correlação; entram na base do sentimento favorável', 'Etapa b'),
     ('Confiança, sentimento e ameaça medidos só entre quem usa IA',
      'O público dessas perguntas mudou a cada ano (confiança: quem usa e quem planeja usar em 2023, só quem usa em 2024, todos em 2025); só quem usa IA respondeu nos três anos',
-     'Os anos ficam comparáveis; quem não usa IA (4,0% confiam em 2025) sai da base. Sem isso, a queda da confiança pareceria concentrada em 2025',
+     'Os anos ficam comparáveis; quem não usa nem pretende usar IA (4,0% confiam em 2025) sai da base. Sem isso, a queda da confiança pareceria concentrada em 2025',
      'Etapa c; H2, H3, H4, H5, H6 e correlação'),
     ('Salário válido entre US$ 1.000 e o percentil 99 de cada ano', 'Abaixo, valores que parecem mensais ou erro; acima, milhões que distorcem',
      'Saem 1.137, 780 e 963 salários (2,4% a 4,0%)', 'Etapa d (salario_filtrado)'),
