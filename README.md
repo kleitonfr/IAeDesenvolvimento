@@ -12,6 +12,7 @@ A IA generativa já faz parte da rotina de quem programa. Este projeto usa dados
 | [Dissertação e levantamento](https://docs.google.com/document/d/1u8RIeOzl8uOIgvi_24lvc9dwQ7u6sYrUt88ERwEcEAA/edit?usp=sharing) | Problema, hipóteses, fontes de dados e metodologia |
 | [Relatório de Insights](https://docs.google.com/document/d/1lpZ66gLs9kkuRyyWqv6Xuz_putbfIrJNpIIjDHnSQwk/edit?usp=drive_link) | Resultados, limitações e sugestões de ações |
 | [Diário de bordo](https://docs.google.com/document/d/1JQBAwjRefOGFaIzemT90zSn8nfoOq1SnhKc6m2h07Jo/edit?usp=sharing) | Passo a passo das decisões durante o projeto |
+| [Ponto de partida]([https://docs.google.com/document/d/1JQBAwjRefOGFaIzemT90zSn8nfoOq1SnhKc6m2h07Jo/edit?usp=sharing](https://lnkd.in/p/d2RhpXcP)) | Eu ainda não sabia, mas foi aqui que comecei esse projeto |
 
 ## Principais achados
 
